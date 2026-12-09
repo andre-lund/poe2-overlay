@@ -13,11 +13,11 @@ use gtk::prelude::{GtkWindowExt, WidgetExt};
 #[cfg(target_os = "linux")]
 use gtk_layer_shell::{KeyboardMode, Layer, LayerShell};
 
-/// Fixed size of the panel surface, in logical px. Large enough for the T5 price
-/// card (league selector + filter toggles + listings, scrolling internally); small
-/// enough that its bounded input region only covers a central patch.
+/// Fixed size of the panel surface, in logical px. Large enough for the Rail layout
+/// (plan 0004 T4: a 58 px tool rail beside the price card, which scrolls internally);
+/// small enough that its bounded input region only covers a central patch.
 #[cfg(target_os = "linux")]
-const OVERLAY_W: i32 = 470;
+const OVERLAY_W: i32 = 528;
 #[cfg(target_os = "linux")]
 const OVERLAY_H: i32 = 640;
 
