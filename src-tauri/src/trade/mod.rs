@@ -104,8 +104,6 @@ pub struct ItemProps {
     pub sanctified: bool,
 }
 
-// Read by the trade2 query builder from plan 0003 T4 on; drop this allow there.
-#[allow(dead_code)]
 impl ItemProps {
     /// Physical damage per second; `None` for non-weapons.
     pub fn pdps(&self) -> Option<f64> {
@@ -165,15 +163,20 @@ pub struct ParsedStat {
     pub active: bool,
 }
 
-/// A base property (class / rarity / base type / name / ilvl / …) that can be
-/// toggled into the trade2 query. `active` mirrors the reference's defaults.
+/// A base property (class / rarity / base type / name / ilvl / DPS / defences / flags
+/// …) that can be toggled into the trade2 query. `active` mirrors the reference's
+/// defaults, plus the plan 0003 T4 property defaults.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BaseProp {
     pub id: String,
     pub text: String,
-    /// String form for display + query construction; ints arrive as their decimal.
+    /// The item's own value as a string: the option for type/flag filters, the
+    /// (quality-normalized) number for range filters.
     pub value: String,
+    /// Range bounds sent for numeric props, edited like a stat row (empty = unset).
+    pub min: String,
+    pub max: String,
     pub active: bool,
 }
 
@@ -1029,6 +1032,60 @@ mod net_tests {
         ));
         eprintln!("requery → status={:?} listings={}", r.status, r.listings.len());
         assert!(matches!(r.status, PriceStatus::Success | PriceStatus::Empty));
+    }
+
+    #[test]
+    #[ignore = "hits the live GGG trade2 search+fetch API (uses rate-limit budget)"]
+    fn smoke_property_filters() {
+        // Plan 0003 T4: a weapon prices with its DPS filter on, then every property
+        // filter id the query can send goes out at once — trade2 must accept the
+        // search (Success/Empty), never 400. A corrupted waystone pins its tier.
+        let p = Pricing::new();
+        // Torment Thirst: its Artillery Bow base still exists (Victory Bane's "Advanced
+        // Cultist Bow" is a pre-1.0 base trade2 no longer knows).
+        let bow = parse_item(include_str!("fixtures/bow_torment_thirst.txt")).unwrap();
+        let first = tauri::async_runtime::block_on(p.price(&bow));
+        eprintln!("bow → {:?} {:?} total={:?}", first.status, first.message, first.total);
+        assert!(matches!(first.status, PriceStatus::Success | PriceStatus::Empty));
+        assert!(first.base_properties.iter().any(|b| b.id == "dps" && b.active));
+
+        let mut props = first.base_properties.clone();
+        for (id, value, min, max) in [
+            ("ar", "", "1", ""),
+            ("ev", "", "1", ""),
+            ("es", "", "1", ""),
+            ("block", "", "1", ""),
+            ("spirit", "", "1", ""),
+            ("map_tier", "", "1", "16"),
+            ("corrupted", "false", "", ""),
+            ("mirrored", "false", "", ""),
+            ("sanctified", "false", "", ""),
+            ("identified", "true", "", ""),
+        ] {
+            props.push(BaseProp {
+                id: id.into(),
+                text: id.into(),
+                value: value.into(),
+                min: min.into(),
+                max: max.into(),
+                active: true,
+            });
+        }
+        for b in &mut props {
+            b.active = true;
+        }
+        let r = tauri::async_runtime::block_on(p.requery(
+            first.league.clone(),
+            first.parsed_stats.clone(),
+            props,
+        ));
+        eprintln!("all filters → {:?} {:?}", r.status, r.message);
+        assert!(matches!(r.status, PriceStatus::Success | PriceStatus::Empty));
+
+        let way = parse_item(include_str!("fixtures/waystone_profane_bearings.txt")).unwrap();
+        let w = tauri::async_runtime::block_on(p.price(&way));
+        eprintln!("waystone → {:?} {:?} total={:?}", w.status, w.message, w.total);
+        assert!(matches!(w.status, PriceStatus::Success | PriceStatus::Empty));
     }
 }
 

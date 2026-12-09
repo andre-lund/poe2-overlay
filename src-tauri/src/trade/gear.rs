@@ -304,14 +304,39 @@ pub async fn run_gear_query(
 /// price are accurate. `find_trade_id(allow_pseudo = true)` already resolves each
 /// resistance (single, or "to all Elemental Resistances") to its own pseudo id.
 fn build_parsed_stats(mapper: &StatMapper, item: &ParsedItem, is_equip: bool) -> Vec<ParsedStat> {
+    // A weapon's total DPS filter already prices its local damage mods: their rows
+    // stay, toggled off, so the search does not count them twice.
+    let dps_covers = item.props.dps().is_some();
     let mut out: Vec<ParsedStat> = Vec::new();
     for stat in &item.stats {
         let source = Some(stat.source.as_str());
         if let Some(res) = mapper.find_trade_id(&stat.text, is_equip, source, true) {
-            out.push(parsed_stat(stat, res));
+            let mut ps = parsed_stat(stat, res);
+            ps.active = !(dps_covers && is_local_damage(&stat.text));
+            out.push(ps);
         }
     }
     out
+}
+
+/// A weapon mod that feeds the weapon's DPS: flat added damage, increased Physical
+/// Damage, increased Attack Speed. A trailing source tag such as `(rune)` is ignored;
+/// `... Damage to Attacks` (the non-weapon form) does not match.
+fn is_local_damage(text: &str) -> bool {
+    let t = text.trim_end();
+    let t = match t.rsplit_once(" (") {
+        Some((head, tag))
+            if tag
+                .strip_suffix(')')
+                .is_some_and(|w| w.chars().all(|c| c.is_ascii_alphabetic())) =>
+        {
+            head
+        }
+        _ => t,
+    };
+    (t.starts_with("Adds ") && t.ends_with(" Damage"))
+        || t.ends_with("% increased Physical Damage")
+        || t.ends_with("% increased Attack Speed")
 }
 
 /// Build a [`ParsedStat`] from a resolved [`StatMatch`]: seed the search bound (80% of the
@@ -355,73 +380,191 @@ fn build_base_properties(item: &ParsedItem, base_type: &str) -> Vec<BaseProp> {
     // search (check base type)"), so an empty value must never default to active.
     let mut props: Vec<BaseProp> = Vec::new();
     if !item.item_class.trim().is_empty() {
-        props.push(BaseProp {
-            id: "class".into(),
-            text: item.item_class.clone(),
-            value: item.item_class.clone(),
-            active: is_magic_rare,
-        });
+        props.push(option_prop("class", &item.item_class, &item.item_class, is_magic_rare));
     }
     if !item.rarity.trim().is_empty() {
-        props.push(BaseProp {
-            id: "rarity".into(),
-            text: item.rarity.clone(),
-            value: item.rarity.clone(),
-            active: false,
-        });
+        props.push(option_prop("rarity", &item.rarity, &item.rarity, false));
     }
     if !base_type.trim().is_empty() {
-        props.push(BaseProp {
-            id: "base".into(),
-            text: base_type.to_string(),
-            value: base_type.to_string(),
-            // On for everything but Magic (the reference kept Rares off, but searching
-            // all bases of a class drags the price floor far below same-base listings).
-            active: item.rarity != "Magic",
-        });
+        // On for everything but Magic (the reference kept Rares off, but searching
+        // all bases of a class drags the price floor far below same-base listings).
+        props.push(option_prop("base", base_type, base_type, item.rarity != "Magic"));
     }
     if item.rarity == "Unique" && !item.name.trim().is_empty() {
-        props.push(BaseProp {
-            id: "name".into(),
-            text: item.name.clone(),
-            value: item.name.clone(),
-            active: true,
-        });
+        props.push(option_prop("name", &item.name, &item.name, true));
     }
     if let Some(ilvl) = item.ilvl {
-        props.push(BaseProp {
-            id: "ilvl".into(),
-            text: format!("iLvl {ilvl}"),
-            value: ilvl.to_string(),
-            active: false,
-        });
+        props.push(min_prop("ilvl", format!("iLvl {ilvl}"), ilvl, false));
     }
     if let Some(gl) = item.gem_level {
-        props.push(BaseProp {
-            id: "gemLevel".into(),
-            text: format!("Level {gl}"),
-            value: gl.to_string(),
-            active: true,
-        });
+        props.push(min_prop("gemLevel", format!("Level {gl}"), gl, true));
     }
     if let Some(q) = item.quality {
-        props.push(BaseProp {
-            id: "quality".into(),
-            text: format!("+{q}% Quality"),
-            value: q.to_string(),
-            active: false,
-        });
+        props.push(min_prop("quality", format!("+{q}% Quality"), q, false));
     }
     if let Some(s) = item.sockets {
         let is_gem = item.item_class == "Skill Gems" || item.item_class == "Support Gems";
-        props.push(BaseProp {
-            id: if is_gem { "gem_sockets" } else { "sockets" }.into(),
-            text: format!("{s} Sockets"),
-            value: s.to_string(),
-            active: false,
-        });
+        let id = if is_gem { "gem_sockets" } else { "sockets" };
+        props.push(min_prop(id, format!("{s} Sockets"), s, false));
     }
+    props.extend(property_filters(item));
     props
+}
+
+/// Seed bound for a property filter: 90% of the item's (normalized) value.
+const PROP_BOUND: f64 = 0.9;
+
+/// Property filters (plan 0003 T4): weapon DPS, defences, block, spirit, waystone
+/// tier and item-state flags. Defaults: total DPS on (its local damage mods go off in
+/// `build_parsed_stats`), the DPS split and defences off since the stat rows already
+/// price defence mods, a corrupted item compared only with corrupted ones, the
+/// waystone tier pinned.
+fn property_filters(item: &ParsedItem) -> Vec<BaseProp> {
+    let p = &item.props;
+    let q20 = quality20_factor(item);
+    let note = |scaled: bool| if scaled { " (at 20% quality)" } else { "" };
+    let mut out = Vec::new();
+
+    if let Some(dps) = p.dps() {
+        let pdps = p.pdps().unwrap_or(0.0);
+        let scaled = q20 != 1.0 && pdps > 0.0;
+        let total = dps + pdps * (q20 - 1.0);
+        out.push(range_prop("dps", format!("Total DPS {total:.0}{}", note(scaled)), total, true));
+        if pdps > 0.0 {
+            let v = pdps * q20;
+            out.push(range_prop("pdps", format!("Physical DPS {v:.0}{}", note(scaled)), v, false));
+        }
+        if let Some(edps) = p.edps() {
+            out.push(range_prop("edps", format!("Elemental DPS {edps:.0}"), edps, false));
+        }
+    }
+    for (id, label, v) in [
+        ("ar", "Armour", p.armour),
+        ("ev", "Evasion", p.evasion),
+        ("es", "Energy Shield", p.energy_shield),
+    ] {
+        if let Some(v) = v {
+            let v = f64::from(v) * q20;
+            out.push(range_prop(id, format!("{label} {v:.0}{}", note(q20 != 1.0)), v, false));
+        }
+    }
+    if let Some(b) = p.block {
+        out.push(range_prop("block", format!("Block chance {b}%"), f64::from(b), false));
+    }
+    if let Some(s) = p.spirit {
+        out.push(range_prop("spirit", format!("Spirit {s}"), f64::from(s), false));
+    }
+    if let Some(t) = p.waystone_tier {
+        // The base type (`Waystone (Tier N)`) pins the tier too, but a Magic item
+        // searches without its base.
+        let mut tier = min_prop("map_tier", format!("Tier {t}"), t, true);
+        tier.max = t.to_string();
+        out.push(tier);
+    }
+    for (on, id, text, value, active) in [
+        (p.corrupted, "corrupted", "Corrupted", "true", true),
+        (p.mirrored, "mirrored", "Mirrored", "true", false),
+        (p.sanctified, "sanctified", "Sanctified", "true", false),
+        (p.unidentified, "identified", "Unidentified", "false", false),
+    ] {
+        if on {
+            out.push(option_prop(id, text, value, active));
+        }
+    }
+    out
+}
+
+/// trade2 indexes pDPS, armour, evasion and energy shield as if an uncorrupted item
+/// were at 20% quality: displayed x 1.2 / (1 + q/100), a multiplier separate from
+/// local increased mods (live check, 2026-12-09). Corrupted items are indexed as
+/// displayed. Elemental damage, block and spirit are not scaled.
+fn quality20_factor(item: &ParsedItem) -> f64 {
+    let q = f64::from(item.quality.unwrap_or(0));
+    if item.props.corrupted || q >= 20.0 {
+        1.0
+    } else {
+        120.0 / (100.0 + q)
+    }
+}
+
+/// A type or flag prop: the query sends `value` as the option, no range.
+fn option_prop(id: &str, text: &str, value: &str, active: bool) -> BaseProp {
+    BaseProp {
+        id: id.into(),
+        text: text.into(),
+        value: value.into(),
+        min: String::new(),
+        max: String::new(),
+        active,
+    }
+}
+
+/// A whole-number prop whose min is seeded with the item's own value (ilvl, quality,
+/// gem level, sockets, waystone tier).
+fn min_prop(id: &str, text: String, value: u32, active: bool) -> BaseProp {
+    BaseProp {
+        id: id.into(),
+        text,
+        value: value.to_string(),
+        min: value.to_string(),
+        max: String::new(),
+        active,
+    }
+}
+
+/// A measured prop (DPS, defences, block, spirit) seeded at [`PROP_BOUND`] of its value.
+fn range_prop(id: &str, text: String, value: f64, active: bool) -> BaseProp {
+    BaseProp {
+        id: id.into(),
+        text,
+        value: super::round2(value).to_string(),
+        min: ((value * PROP_BOUND).round() as i64).to_string(),
+        max: String::new(),
+        active,
+    }
+}
+
+/// trade2 filter group + key for a numeric base property.
+fn range_filter(id: &str) -> Option<(&'static str, &'static str)> {
+    Some(match id {
+        "ilvl" => ("type_filters", "ilvl"),
+        "quality" => ("type_filters", "quality"),
+        "gemLevel" => ("misc_filters", "gem_level"),
+        "gem_sockets" => ("misc_filters", "gem_sockets"),
+        "sockets" => ("equipment_filters", "rune_sockets"),
+        "dps" => ("equipment_filters", "dps"),
+        "pdps" => ("equipment_filters", "pdps"),
+        "edps" => ("equipment_filters", "edps"),
+        "ar" => ("equipment_filters", "ar"),
+        "ev" => ("equipment_filters", "ev"),
+        "es" => ("equipment_filters", "es"),
+        "block" => ("equipment_filters", "block"),
+        "spirit" => ("equipment_filters", "spirit"),
+        "map_tier" => ("map_filters", "map_tier"),
+        _ => return None,
+    })
+}
+
+/// `{min, max}` from edited bounds, skipping blanks; `None` when neither is set.
+fn range(min: &str, max: &str) -> Option<Value> {
+    let mut v = serde_json::Map::new();
+    for (key, s) in [("min", min), ("max", max)] {
+        if let Some(n) = number(s) {
+            v.insert(key.into(), n);
+        }
+    }
+    (!v.is_empty()).then_some(Value::Object(v))
+}
+
+/// A bound as JSON: integers stay integers, decimals pass through.
+fn number(s: &str) -> Option<Value> {
+    let s = s.trim();
+    s.parse::<i64>().map(Value::from).ok().or_else(|| {
+        s.parse::<f64>()
+            .ok()
+            .filter(|n| n.is_finite())
+            .map(Value::from)
+    })
 }
 
 /// Assemble the trade2 search payload from the active stats + base properties,
@@ -434,13 +577,20 @@ fn build_query(parsed_stats: &[ParsedStat], base_properties: &[BaseProp]) -> Val
                 "trade_filters": {"filters": {"sale_type": {"option": "any"}}},
                 "type_filters": {"filters": {}},
                 "misc_filters": {"filters": {}},
-                "equipment_filters": {"filters": {}}
+                "equipment_filters": {"filters": {}},
+                "map_filters": {"filters": {}}
             }
         },
         "sort": {"price": "asc"}
     });
 
     for bp in base_properties.iter().filter(|b| b.active) {
+        if let Some((group, key)) = range_filter(&bp.id) {
+            if let Some(r) = range(&bp.min, &bp.max) {
+                query["query"]["filters"][group]["filters"][key] = r;
+            }
+            continue;
+        }
         match bp.id.as_str() {
             "rarity" => {
                 query["query"]["filters"]["type_filters"]["filters"]["rarity"] =
@@ -454,25 +604,9 @@ fn build_query(parsed_stats: &[ParsedStat], base_properties: &[BaseProp]) -> Val
             }
             "base" => query["query"]["type"] = json!(bp.value),
             "name" => query["query"]["name"] = json!(bp.value),
-            "ilvl" => {
-                query["query"]["filters"]["type_filters"]["filters"]["ilvl"] =
-                    json!({"min": int(&bp.value)});
-            }
-            "gemLevel" => {
-                query["query"]["filters"]["misc_filters"]["filters"]["gem_level"] =
-                    json!({"min": int(&bp.value)});
-            }
-            "quality" => {
-                query["query"]["filters"]["type_filters"]["filters"]["quality"] =
-                    json!({"min": int(&bp.value)});
-            }
-            "sockets" => {
-                query["query"]["filters"]["equipment_filters"]["filters"]["rune_sockets"] =
-                    json!({"min": int(&bp.value)});
-            }
-            "gem_sockets" => {
-                query["query"]["filters"]["misc_filters"]["filters"]["gem_sockets"] =
-                    json!({"min": int(&bp.value)});
+            "corrupted" | "mirrored" | "sanctified" | "identified" => {
+                query["query"]["filters"]["misc_filters"]["filters"][bp.id.as_str()] =
+                    json!({"option": bp.value});
             }
             _ => {}
         }
@@ -481,23 +615,9 @@ fn build_query(parsed_stats: &[ParsedStat], base_properties: &[BaseProp]) -> Val
     let stat_filters: Vec<Value> = parsed_stats
         .iter()
         .filter(|s| s.active)
-        .map(|s| {
-            let mut value = serde_json::Map::new();
-            if !s.min.is_empty() {
-                if let Ok(n) = s.min.parse::<f64>() {
-                    value.insert("min".into(), json!(n));
-                }
-            }
-            if !s.max.is_empty() {
-                if let Ok(n) = s.max.parse::<f64>() {
-                    value.insert("max".into(), json!(n));
-                }
-            }
-            if value.is_empty() {
-                json!({"id": s.id})
-            } else {
-                json!({"id": s.id, "value": Value::Object(value)})
-            }
+        .map(|s| match range(&s.min, &s.max) {
+            Some(value) => json!({"id": s.id, "value": value}),
+            None => json!({"id": s.id}),
         })
         .collect();
     if !stat_filters.is_empty() {
@@ -506,7 +626,7 @@ fn build_query(parsed_stats: &[ParsedStat], base_properties: &[BaseProp]) -> Val
 
     // Drop filter groups that ended up empty (the API rejects empty filter objects).
     if let Some(filters) = query["query"]["filters"].as_object_mut() {
-        for group in ["type_filters", "misc_filters", "equipment_filters"] {
+        for group in ["type_filters", "misc_filters", "equipment_filters", "map_filters"] {
             let empty = filters
                 .get(group)
                 .and_then(|g| g.get("filters"))
@@ -518,10 +638,6 @@ fn build_query(parsed_stats: &[ParsedStat], base_properties: &[BaseProp]) -> Val
         }
     }
     query
-}
-
-fn int(s: &str) -> i64 {
-    s.parse().unwrap_or(0)
 }
 
 /// Currency code → short display symbol; the reference's normalization table.
@@ -756,5 +872,212 @@ mod tests {
             .find(|s| s.id == "pseudo.pseudo_total_cold_resistance")
             .expect("cold pseudo emitted");
         assert_eq!(cold.min, "24"); // 0.8 * 30 = 24
+    }
+
+    fn fixture(text: &str) -> ParsedItem {
+        crate::trade::parse_item(text).expect("fixture parses")
+    }
+
+    fn prop<'a>(props: &'a [BaseProp], id: &str) -> &'a BaseProp {
+        props
+            .iter()
+            .find(|b| b.id == id)
+            .unwrap_or_else(|| panic!("{id} prop emitted"))
+    }
+
+    fn bp(id: &str, value: &str, min: &str, max: &str, active: bool) -> BaseProp {
+        BaseProp {
+            id: id.into(),
+            text: id.into(),
+            value: value.into(),
+            min: min.into(),
+            max: max.into(),
+            active,
+        }
+    }
+
+    #[test]
+    fn weapon_dps_seeds_at_90_percent_and_only_total_is_on() {
+        // Torment Thirst is at 20% quality, so trade2 indexes it as displayed.
+        let item = fixture(include_str!("fixtures/bow_torment_thirst.txt"));
+        let props = build_base_properties(&item, &item.base_type);
+        let dps = prop(&props, "dps");
+        assert!(dps.active);
+        assert_eq!(dps.value, "235.8");
+        assert_eq!((dps.min.as_str(), dps.max.as_str()), ("212", "")); // 0.9 * 235.8
+        let pdps = prop(&props, "pdps");
+        assert!(!pdps.active);
+        assert_eq!(pdps.min, "185"); // 0.9 * 205.2 = 184.7
+        let edps = prop(&props, "edps");
+        assert!(!edps.active);
+        assert_eq!(edps.min, "28"); // 0.9 * 30.6 = 27.5
+        // Pre-existing numeric props now seed min from their value.
+        assert_eq!(prop(&props, "ilvl").min, "45");
+    }
+
+    #[test]
+    fn uncorrupted_low_quality_pdps_is_scaled_to_20_quality() {
+        // Victory Bane has no quality and is not corrupted: trade2 indexes pDPS as if at
+        // 20% quality, a separate x1.2 multiplier on top of local increased Physical.
+        let item = fixture(include_str!("fixtures/bow_victory_bane.txt"));
+        let props = build_base_properties(&item, &item.base_type);
+        assert_eq!(prop(&props, "pdps").value, "19.44"); // 16.2 * 1.2
+        assert_eq!(prop(&props, "edps").value, "33"); // elemental is not scaled
+        // Total = scaled pDPS + eDPS + chaos DPS (55 * 1.2 = 66).
+        let dps = prop(&props, "dps");
+        assert_eq!(dps.value, "118.44");
+        assert_eq!(dps.min, "107"); // 0.9 * 118.44 = 106.6
+        assert!(dps.text.contains("20% quality"));
+    }
+
+    #[test]
+    fn corrupted_items_are_not_scaled_and_filter_on_corruption() {
+        let mut item = fixture(include_str!("fixtures/bow_victory_bane.txt"));
+        item.props.corrupted = true;
+        let props = build_base_properties(&item, &item.base_type);
+        assert_eq!(prop(&props, "pdps").value, "16.2");
+        assert_eq!(prop(&props, "dps").value, "115.2");
+        let c = prop(&props, "corrupted");
+        assert!(c.active);
+        assert_eq!(c.value, "true");
+    }
+
+    #[test]
+    fn defences_and_block_are_offered_but_off() {
+        // Arvil's Wheel: unique shield, no quality, not corrupted.
+        let item = fixture(include_str!("fixtures/shield_arvils_wheel.txt"));
+        let props = build_base_properties(&item, &item.base_type);
+        let ar = prop(&props, "ar");
+        assert!(!ar.active);
+        assert_eq!(ar.value, "19.2"); // 16 * 1.2
+        assert_eq!(ar.min, "17"); // 0.9 * 19.2 = 17.3
+        let ev = prop(&props, "ev");
+        assert!(!ev.active);
+        assert_eq!(ev.min, "12"); // 0.9 * 13.2 = 11.9
+        assert!(!props.iter().any(|b| b.id == "es"));
+        let block = prop(&props, "block");
+        assert!(!block.active);
+        assert_eq!(block.value, "36"); // block is not scaled by quality
+        assert_eq!(block.min, "32"); // 0.9 * 36 = 32.4
+        assert!(!props.iter().any(|b| b.id == "dps"));
+        assert!(!props.iter().any(|b| b.id == "corrupted"));
+    }
+
+    #[test]
+    fn spirit_is_offered_off_and_not_scaled() {
+        let item = fixture(include_str!("fixtures/sceptre_skull_song.txt"));
+        let props = build_base_properties(&item, &item.base_type);
+        let spirit = prop(&props, "spirit");
+        assert!(!spirit.active);
+        assert_eq!(spirit.value, "152");
+        assert_eq!(spirit.min, "137"); // 0.9 * 152 = 136.8
+    }
+
+    #[test]
+    fn waystone_tier_is_pinned_and_corruption_kept() {
+        let item = fixture(include_str!("fixtures/waystone_profane_bearings.txt"));
+        let props = build_base_properties(&item, &item.base_type);
+        let tier = prop(&props, "map_tier");
+        assert!(tier.active);
+        assert_eq!((tier.min.as_str(), tier.max.as_str()), ("15", "15"));
+        assert!(prop(&props, "corrupted").active);
+    }
+
+    #[test]
+    fn mirrored_sanctified_unidentified_are_offered_off() {
+        let mut item = gloves_with(&[]);
+        item.props.mirrored = true;
+        item.props.sanctified = true;
+        item.props.unidentified = true;
+        let props = build_base_properties(&item, &item.base_type);
+        let m = prop(&props, "mirrored");
+        assert_eq!((m.value.as_str(), m.active), ("true", false));
+        let s = prop(&props, "sanctified");
+        assert_eq!((s.value.as_str(), s.active), ("true", false));
+        let u = prop(&props, "identified");
+        assert_eq!((u.value.as_str(), u.active), ("false", false));
+    }
+
+    #[test]
+    fn local_damage_mods_are_off_on_weapons() {
+        let entries = vec![
+            StatEntry {
+                id: "explicit.stat_1509134228".into(),
+                text: "#% increased Physical Damage".into(),
+            },
+            StatEntry {
+                id: "explicit.stat_1940865751".into(),
+                text: "Adds # to # Physical Damage".into(),
+            },
+            StatEntry {
+                id: "explicit.stat_3336890334".into(),
+                text: "Adds # to # Lightning Damage".into(),
+            },
+            StatEntry {
+                id: "explicit.test_accuracy".into(),
+                text: "+# to Accuracy Rating".into(),
+            },
+        ];
+        let mapper = StatMapper::new(&entries);
+        let item = fixture(include_str!("fixtures/bow_victory_bane.txt"));
+        let out = build_parsed_stats(&mapper, &item, true);
+        let active = |text: &str| {
+            out.iter()
+                .find(|s| s.text == text)
+                .unwrap_or_else(|| panic!("{text} mapped"))
+                .active
+        };
+        // DPS already prices these; the rows stay, toggled off.
+        assert!(!active("35% increased Physical Damage"));
+        assert!(!active("Adds 9 to 11 Physical Damage"));
+        assert!(!active("Adds 4 to 51 Lightning Damage"));
+        assert!(active("+78 to Accuracy Rating"));
+    }
+
+    #[test]
+    fn damage_mods_stay_on_off_weapons() {
+        let entries = vec![StatEntry {
+            id: "explicit.test_adds_phys_attacks".into(),
+            text: "Adds # to # Physical Damage to Attacks".into(),
+        }];
+        let mapper = StatMapper::new(&entries);
+        let item = gloves_with(&["Adds 3 to 5 Physical Damage to Attacks"]);
+        let out = build_parsed_stats(&mapper, &item, true);
+        assert!(out[0].active);
+    }
+
+    #[test]
+    fn query_maps_property_filters_to_their_groups() {
+        let props = vec![
+            bp("dps", "235.8", "212", "", true),
+            bp("pdps", "205.2", "185", "", false),
+            bp("ar", "19.2", "17.5", "", true),
+            bp("block", "36", "", "40", true),
+            bp("map_tier", "15", "15", "15", true),
+            bp("corrupted", "true", "", "", true),
+            bp("identified", "false", "", "", true),
+            bp("ilvl", "82", "82", "", true),
+        ];
+        let q = build_query(&[], &props);
+        let f = &q["query"]["filters"];
+        assert_eq!(f["equipment_filters"]["filters"]["dps"], json!({"min": 212}));
+        assert!(f["equipment_filters"]["filters"].get("pdps").is_none());
+        assert_eq!(f["equipment_filters"]["filters"]["ar"], json!({"min": 17.5}));
+        assert_eq!(f["equipment_filters"]["filters"]["block"], json!({"max": 40}));
+        assert_eq!(
+            f["map_filters"]["filters"]["map_tier"],
+            json!({"min": 15, "max": 15})
+        );
+        assert_eq!(f["misc_filters"]["filters"]["corrupted"], json!({"option": "true"}));
+        assert_eq!(f["misc_filters"]["filters"]["identified"], json!({"option": "false"}));
+        assert_eq!(f["type_filters"]["filters"]["ilvl"], json!({"min": 82}));
+    }
+
+    #[test]
+    fn unbounded_range_prop_is_skipped_and_empty_groups_pruned() {
+        let q = build_query(&[], &[bp("dps", "235.8", "", "", true)]);
+        let f = q["query"]["filters"].as_object().unwrap();
+        assert!(!f.contains_key("equipment_filters"));
+        assert!(!f.contains_key("map_filters"));
     }
 }
