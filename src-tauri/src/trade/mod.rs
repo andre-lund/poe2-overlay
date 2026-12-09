@@ -30,9 +30,13 @@ pub use parse::parse_item;
 
 /// Offline fallback league, used only when the live league list can't be fetched.
 /// The active league is normally resolved to the current challenge league from the
-/// fetched list (GGG trade2 rejects a stale league in the search path), so this is
-/// just a last resort — keep it pointed at the current league for fresh-install/offline.
-pub const DEFAULT_LEAGUE: &str = "Runes of Aldur";
+/// fetched list. GGG trade2 rejects a league that no longer exists, so the last
+/// resort is the permanent league, never a challenge league name that will expire.
+pub const DEFAULT_LEAGUE: &str = "Standard";
+
+/// Exalts per Divine Orb when no live rate is available (poe.ninja Standard,
+/// 2026-12-09). Only a degraded-mode seed; live rates replace it on first fetch.
+pub(crate) const SEED_DIVINE_EXALTS: f64 = 1144.0;
 
 /// Browser-ish UA matching the validated reference's shape but identifying this
 /// app. The trade2 API serves search/fetch to this without a session cookie.
@@ -42,6 +46,10 @@ const USER_AGENT: &str = "Mozilla/5.0 (X11; Linux x86_64) poe2-overlay/0.1";
 /// patch; refresh daily. Exchange rates move within a league, so refresh often.
 const TRADE_DATA_TTL: Duration = Duration::from_secs(24 * 60 * 60);
 const RATES_TTL: Duration = Duration::from_secs(15 * 60);
+/// While the league list has no challenge league (between leagues, or a source
+/// lagging on launch day), re-check often so a warm overlay picks the new league up
+/// without a restart.
+const LEAGUES_RECHECK_TTL: Duration = Duration::from_secs(10 * 60);
 
 // --- Parsed item -----------------------------------------------------------
 
@@ -379,15 +387,15 @@ struct Caches {
 /// when a league-switch refetch fails (so we never serve another league's ratios).
 fn seeded_rates() -> HashMap<String, f64> {
     HashMap::from([
-        ("whetstone".into(), 2.21),
+        ("whetstone".into(), 6.31),
         ("exalted".into(), 1.0),
         ("exalt".into(), 1.0),
-        ("divine".into(), 193.0),
-        ("vaal".into(), 4.45),
-        ("chaos".into(), 7.70),
-        ("alch".into(), 0.32),
-        ("regal".into(), 0.38),
-        ("mirror".into(), 1_640_154.0),
+        ("divine".into(), SEED_DIVINE_EXALTS),
+        ("vaal".into(), 19.89),
+        ("chaos".into(), 188.1),
+        ("alch".into(), 1.8),
+        ("regal".into(), 2.81),
+        ("mirror".into(), 13_565_217.0),
     ])
 }
 
@@ -629,7 +637,11 @@ impl Pricing {
                 c.items = Some((Instant::now(), Arc::new(Vec::new())));
             }
         }
-        if !fresh(&c.leagues, TRADE_DATA_TTL) {
+        let leagues_ttl = match &c.leagues {
+            Some((_, l)) if challenge_league(l).is_none() => LEAGUES_RECHECK_TTL,
+            _ => TRADE_DATA_TTL,
+        };
+        if !fresh(&c.leagues, leagues_ttl) {
             if let Some(leagues) = fetch_leagues(&self.client).await {
                 c.leagues = Some((Instant::now(), leagues));
             } else if c.leagues.is_none() {
@@ -674,13 +686,14 @@ impl Pricing {
     }
 
     /// The league to query: the user override if it is one of the current leagues,
-    /// else the first fetched league (the current challenge league), else the fallback.
+    /// else the current challenge league, else the first fetched league, else the
+    /// fallback.
     fn resolve_league(&self, leagues: &[String]) -> String {
         let override_ = self.league.lock().unwrap_or_else(|e| e.into_inner()).clone();
         match override_ {
             Some(l) if leagues.contains(&l) => l,
-            _ => leagues
-                .first()
+            _ => challenge_league(leagues)
+                .or_else(|| leagues.first())
                 .cloned()
                 .unwrap_or_else(|| DEFAULT_LEAGUE.to_string()),
         }
@@ -700,12 +713,23 @@ impl Default for Pricing {
 }
 
 fn default_leagues() -> Vec<String> {
-    vec![
-        DEFAULT_LEAGUE.to_string(),
-        format!("HC {DEFAULT_LEAGUE}"),
-        "Standard".to_string(),
-        "Hardcore".to_string(),
-    ]
+    vec![DEFAULT_LEAGUE.to_string(), "Hardcore".to_string()]
+}
+
+/// The current softcore trade challenge league in a league list, if there is one:
+/// the first entry that is not a permanent league (anything named Standard or
+/// Hardcore, which also covers the permanent Early Access leagues) and not a
+/// hardcore or solo-self-found variant. Chosen by name, not list position, because
+/// neither poe.ninja nor GGG guarantees the challenge league is listed first.
+fn challenge_league(leagues: &[String]) -> Option<&String> {
+    leagues.iter().find(|l| {
+        let n = l.to_lowercase();
+        !(n.contains("standard")
+            || n.contains("hardcore")
+            || n.starts_with("hc ")
+            || n.contains("ssf")
+            || n.contains("solo self"))
+    })
 }
 
 // --- Reference-data fetches ------------------------------------------------
@@ -750,32 +774,46 @@ async fn fetch_items(client: &reqwest::Client) -> Option<Vec<String>> {
     Some(types)
 }
 
+/// The league list, from poe.ninja (clean economy-league names) or the GGG trade2
+/// list. poe.ninja is preferred, but if it lists no challenge league while GGG does
+/// (poe.ninja not yet indexing a league on launch day), GGG's list wins: trade2
+/// search works from minute one, and bulk pricing falls through to it.
 async fn fetch_leagues(client: &reqwest::Client) -> Option<Vec<String>> {
-    // Prefer poe.ninja for clean economy-league names.
-    if let Ok(resp) = client
+    let ninja = fetch_ninja_leagues(client).await;
+    if ninja.as_deref().is_some_and(|l| challenge_league(l).is_some()) {
+        return ninja;
+    }
+    match fetch_ggg_leagues(client).await {
+        Some(ggg) if ninja.is_none() || challenge_league(&ggg).is_some() => Some(ggg),
+        _ => ninja,
+    }
+}
+
+async fn fetch_ninja_leagues(client: &reqwest::Client) -> Option<Vec<String>> {
+    let resp = client
         .get("https://poe.ninja/poe2/api/data/index-state")
         .send()
         .await
-    {
-        if resp.status().is_success() {
-            if let Ok(v) = resp.json::<serde_json::Value>().await {
-                let leagues: Vec<String> = v
-                    .get("economyLeagues")
-                    .and_then(|l| l.as_array())
-                    .map(|arr| {
-                        arr.iter()
-                            .filter_map(|l| l.get("name").and_then(|n| n.as_str()))
-                            .map(String::from)
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                if !leagues.is_empty() {
-                    return Some(leagues);
-                }
-            }
-        }
+        .ok()?;
+    if !resp.status().is_success() {
+        return None;
     }
-    // Fallback: GGG trade2 league list (poe2 realm only).
+    let v: serde_json::Value = resp.json().await.ok()?;
+    let leagues: Vec<String> = v
+        .get("economyLeagues")
+        .and_then(|l| l.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|l| l.get("name").and_then(|n| n.as_str()))
+                .map(String::from)
+                .collect()
+        })
+        .unwrap_or_default();
+    (!leagues.is_empty()).then_some(leagues)
+}
+
+/// GGG trade2 league list (poe2 realm only).
+async fn fetch_ggg_leagues(client: &reqwest::Client) -> Option<Vec<String>> {
     let resp = client
         .get("https://www.pathofexile.com/api/trade2/data/leagues")
         .send()
@@ -797,6 +835,44 @@ async fn fetch_leagues(client: &reqwest::Client) -> Option<Vec<String>> {
         })
         .unwrap_or_default();
     (!leagues.is_empty()).then_some(leagues)
+}
+
+#[cfg(test)]
+mod league_tests {
+    use super::*;
+
+    fn list(names: &[&str]) -> Vec<String> {
+        names.iter().map(|n| n.to_string()).collect()
+    }
+
+    #[test]
+    fn challenge_league_is_picked_by_name_not_position() {
+        let l = list(&[
+            "Standard",
+            "Hardcore",
+            "Early Access Standard",
+            "HC Conquerors of Wraeclast",
+            "Conquerors of Wraeclast",
+        ]);
+        assert_eq!(challenge_league(&l).unwrap(), "Conquerors of Wraeclast");
+    }
+
+    #[test]
+    fn between_leagues_resolves_to_first_listed() {
+        let l = list(&["Standard", "Hardcore"]);
+        assert!(challenge_league(&l).is_none());
+        assert_eq!(Pricing::new().resolve_league(&l), "Standard");
+    }
+
+    #[test]
+    fn user_override_wins_only_while_it_exists() {
+        let p = Pricing::new();
+        let l = list(&["Standard", "Conquerors of Wraeclast"]);
+        p.set_league(Some("Standard".into()));
+        assert_eq!(p.resolve_league(&l), "Standard");
+        p.set_league(Some("Runes of Aldur".into())); // ended league
+        assert_eq!(p.resolve_league(&l), "Conquerors of Wraeclast");
+    }
 }
 
 #[cfg(test)]

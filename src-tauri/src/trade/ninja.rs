@@ -9,7 +9,7 @@ use std::collections::HashMap;
 
 use serde::Deserialize;
 
-use super::{round2, Listing, ParsedItem};
+use super::{round2, Listing, ParsedItem, SEED_DIVINE_EXALTS};
 
 #[derive(Deserialize)]
 struct Overview {
@@ -60,7 +60,7 @@ impl Overview {
             .get("exalted")
             .copied()
             .filter(|v| *v > 0.0)
-            .unwrap_or_else(|| rates.get("divine").copied().unwrap_or(193.0))
+            .unwrap_or_else(|| rates.get("divine").copied().unwrap_or(SEED_DIVINE_EXALTS))
     }
 }
 
@@ -121,7 +121,7 @@ pub async fn fetch_exchange_rates(
     }
     let body: Overview = resp.json().await.ok()?;
     // All values are denominated against exalted's value, so dividing by it yields
-    // exalt-equivalents (exalted → 1.0, divine → ~193, …).
+    // exalt-equivalents (exalted → 1.0, divine → its exalt price, …).
     let exalt_base = body
         .lines
         .iter()
@@ -244,7 +244,7 @@ pub async fn price_bulk(
     }
 
     let exalt_val = exalt_val?;
-    let divine = rates.get("divine").copied().unwrap_or(193.0);
+    let divine = rates.get("divine").copied().unwrap_or(SEED_DIVINE_EXALTS);
     let display = if ninja_id == "exalted" {
         "1 E".to_string()
     } else if ninja_id == "divine" {
@@ -369,7 +369,7 @@ pub async fn fetch_price_sheet(
         return None;
     }
     let body: Overview = resp.json().await.ok()?;
-    let divine = rates.get("divine").copied().unwrap_or(193.0);
+    let divine = rates.get("divine").copied().unwrap_or(SEED_DIVINE_EXALTS);
     let per_primary = body.exalts_per_primary(rates);
     let names: HashMap<&str, &str> = body
         .items
@@ -443,7 +443,7 @@ pub async fn fetch_item_sheet(
         return None;
     }
     let body: ItemOverview = resp.json().await.ok()?;
-    let divine = rates.get("divine").copied().unwrap_or(193.0);
+    let divine = rates.get("divine").copied().unwrap_or(SEED_DIVINE_EXALTS);
     let per_primary = body
         .core
         .rates

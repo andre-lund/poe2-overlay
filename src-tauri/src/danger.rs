@@ -74,6 +74,12 @@ const RULES: &[Rule] = &[
         why: "Monsters add Lightning damage to every hit" },
     Rule { keywords: &["monsters deal", "increased damage"], severity: Dangerous, label: "Monsters deal more damage",
         why: "Higher incoming damage across the board" },
+    Rule { keywords: &["increased monster damage"], severity: Dangerous, label: "Monsters deal more damage",
+        why: "Higher incoming damage across the board" },
+    Rule { keywords: &["monster damage penetrates"], severity: Dangerous, label: "Resistance penetration",
+        why: "Monster hits ignore part of your elemental resistances" },
+    Rule { keywords: &["maximum player resistances"], severity: Dangerous, label: "Lowered maximum resistances",
+        why: "Your resistance cap drops — every elemental hit lands harder" },
     Rule { keywords: &["additional projectiles"], severity: Dangerous, label: "Extra projectiles",
         why: "Overlapping projectile hits can burst you down" },
     Rule { keywords: &["increased critical hit chance"], severity: Dangerous, label: "Monster crit chance",
@@ -82,6 +88,12 @@ const RULES: &[Rule] = &[
         why: "Monster crits hit much harder" },
     Rule { keywords: &["attack, cast and movement speed"], severity: Dangerous, label: "Monster speed",
         why: "Faster attacks, casts and movement — harder to avoid" },
+    Rule { keywords: &["increased monster attack speed"], severity: Caution, label: "Monster attack speed",
+        why: "Monsters attack faster" },
+    Rule { keywords: &["increased monster cast speed"], severity: Caution, label: "Monster cast speed",
+        why: "Monsters cast faster" },
+    Rule { keywords: &["increased monster movement speed"], severity: Caution, label: "Monster movement speed",
+        why: "Monsters close distance faster — harder to kite" },
     // --- defensive/sustain debuffs on the player ---
     Rule { keywords: &["less recovery rate"], severity: Dangerous, label: "Reduced recovery",
         why: "Your Life/ES recovery is cut — sustain fails against spike damage" },
@@ -118,6 +130,17 @@ const RULES: &[Rule] = &[
         why: "Freeze can lock you in place" },
     Rule { keywords: &["stun buildup"], severity: Caution, label: "Stun",
         why: "Raises stun-lock risk" },
+    Rule { keywords: &["elemental ailment application"], severity: Caution, label: "Monster ailments",
+        why: "Monsters ignite, chill, freeze and shock you more easily" },
+    // --- ground effects ---
+    Rule { keywords: &["shocked ground"], severity: Dangerous, label: "Shocked ground",
+        why: "Standing on it increases the damage you take" },
+    Rule { keywords: &["ignited ground"], severity: Caution, label: "Ignited ground",
+        why: "Burning patches deal Fire damage over time" },
+    Rule { keywords: &["chilled ground"], severity: Caution, label: "Chilled ground",
+        why: "Slows you while you stand on it" },
+    Rule { keywords: &["mana siphoning ground"], severity: Caution, label: "Mana siphoning ground",
+        why: "Drains your Mana while you stand on it" },
     Rule { keywords: &["increased accuracy"], severity: Caution, label: "Monster accuracy",
         why: "Monsters miss you less often" },
     Rule { keywords: &["increased area of effect"], severity: Caution, label: "Monster AoE",
@@ -205,6 +228,71 @@ mod tests {
             "Item Class: Waystones\nRarity: Rare\nDread Core\nWaystone (Tier 15)\n--------\nWaystone Tier: 15\nItem Quantity: +40% (augmented)\n--------\n{mods}"
         ))
         .unwrap()
+    }
+
+    #[test]
+    fn flags_alternate_damage_penetration_and_ground_phrasings() {
+        let r = analyze(&waystone(
+            "25% increased Monster Damage\n\
+             Monster Damage Penetrates 15% Elemental Resistances\n\
+             -5% maximum Player Resistances\n\
+             Area has patches of Shocked Ground\n\
+             20% increased Monster Movement Speed",
+        ));
+        let labels: Vec<&str> = r.flags.iter().map(|f| f.label.as_str()).collect();
+        for want in [
+            "Monsters deal more damage",
+            "Resistance penetration",
+            "Lowered maximum resistances",
+            "Shocked ground",
+            "Monster movement speed",
+        ] {
+            assert!(labels.contains(&want), "missing {want}: {labels:?}");
+        }
+        assert_eq!(r.level, DangerLevel::Dangerous);
+    }
+
+    /// Ruleset coverage report against the live trade2 stat data. Run after a patch:
+    /// `cargo test rule_coverage -- --ignored --nocapture`. Prints every area/monster/
+    /// player stat phrasing no rule matches, so new hostile waystone mods stand out.
+    /// Most unmatched lines are harmless (rewards, league content); read, don't assert.
+    #[test]
+    #[ignore = "hits the live GGG trade2 data/stats endpoint"]
+    fn rule_coverage_against_live_stats() {
+        let body: serde_json::Value = tauri::async_runtime::block_on(async {
+            reqwest::Client::builder()
+                .user_agent("Mozilla/5.0 (X11; Linux x86_64) poe2-overlay/0.1")
+                .build()
+                .unwrap()
+                .get("https://www.pathofexile.com/api/trade2/data/stats")
+                .send()
+                .await
+                .unwrap()
+                .json()
+                .await
+                .unwrap()
+        });
+        let mut unmatched: Vec<String> = body["result"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|g| g["id"] == "explicit")
+            .flat_map(|g| g["entries"].as_array().unwrap().iter())
+            .filter_map(|e| e["text"].as_str())
+            .map(|t| t.replace('\n', " / "))
+            .filter(|t| {
+                let l = t.to_lowercase();
+                ["monster", "player", "area has", "area is"].iter().any(|k| l.contains(k))
+                    && !RULES.iter().any(|r| r.keywords.iter().all(|k| l.contains(k)))
+            })
+            .collect();
+        unmatched.sort();
+        unmatched.dedup();
+        assert!(!unmatched.is_empty(), "stat data came back empty");
+        eprintln!("{} phrasings match no danger rule:", unmatched.len());
+        for t in &unmatched {
+            eprintln!("  {t}");
+        }
     }
 
     #[test]

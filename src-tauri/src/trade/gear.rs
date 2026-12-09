@@ -50,11 +50,24 @@ fn category_for(class: &str) -> Option<&'static str> {
         "Spears" => "weapon.spear",
         "Flails" => "weapon.flail",
         "Quarterstaves" => "weapon.warstaff",
+        "Talismans" | "Talisman" => "weapon.talisman",
+        "Fishing Rods" => "weapon.rod",
         "Life Flasks" => "flask.life",
         "Mana Flasks" => "flask.mana",
+        "Charms" | "Charm" => "flask.charm",
         "Jewels" => "jewel",
+        "Skill Gems" => "gem.activegem",
+        "Support Gems" => "gem.supportgem",
+        "Meta Gems" => "gem.metagem",
         "Waystones" => "map.waystone",
-        "Tablet" => "map.tablet",
+        "Tablet" | "Tablets" => "map.tablet",
+        "Map Fragments" => "map.fragment",
+        "Expedition Logbooks" => "map.logbook",
+        "Breachstones" => "map.breachstone",
+        "Trial Coins" => "map.barya",
+        "Pinnacle Keys" => "map.bosskey",
+        "Inscribed Ultimatum" => "map.ultimatum",
+        "Relics" => "sanctum.relic",
         _ => return None,
     })
 }
@@ -442,7 +455,7 @@ fn build_query(parsed_stats: &[ParsedStat], base_properties: &[BaseProp]) -> Val
             "base" => query["query"]["type"] = json!(bp.value),
             "name" => query["query"]["name"] = json!(bp.value),
             "ilvl" => {
-                query["query"]["filters"]["misc_filters"]["filters"]["ilvl"] =
+                query["query"]["filters"]["type_filters"]["filters"]["ilvl"] =
                     json!({"min": int(&bp.value)});
             }
             "gemLevel" => {
@@ -450,7 +463,7 @@ fn build_query(parsed_stats: &[ParsedStat], base_properties: &[BaseProp]) -> Val
                     json!({"min": int(&bp.value)});
             }
             "quality" => {
-                query["query"]["filters"]["misc_filters"]["filters"]["quality"] =
+                query["query"]["filters"]["type_filters"]["filters"]["quality"] =
                     json!({"min": int(&bp.value)});
             }
             "sockets" => {
