@@ -17,6 +17,7 @@ mod gear;
 mod ninja;
 mod parse;
 mod stats;
+mod verdict;
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -75,6 +76,8 @@ pub struct ParsedItem {
     pub quality: Option<u32>,
     pub sockets: Option<u32>,
     pub gem_level: Option<u32>,
+    /// Count from the `Stack Size: n/m` line (plan 0004 T3); `None` when absent.
+    pub stack_size: Option<u32>,
     pub stats: Vec<ItemStat>,
     pub props: ItemProps,
 }
@@ -145,6 +148,8 @@ pub struct Listing {
     pub exalt_val: f64,
     /// Relative age of the listing, e.g. `"3h"`, or `"poe.ninja avg"` for bulk.
     pub age: String,
+    /// Hours since the listing was indexed; `None` for bulk and unparsed timestamps.
+    pub age_hours: Option<f64>,
 }
 
 /// A parsed stat line resolved to a trade2 stat id, with the value used to seed the
@@ -197,6 +202,40 @@ pub struct PriceResult {
     pub base_properties: Vec<BaseProp>,
     pub league: String,
     pub leagues: Vec<String>,
+    /// The gear price verdict (plan 0004 T1); `None` for bulk and listing-less results.
+    pub verdict: Option<verdict::Verdict>,
+    /// League and rates for the status line (plan 0004 T2); `None` only when no cache
+    /// snapshot was taken (the clipboard held no item).
+    pub market: Option<Market>,
+    /// The copied stack's value on a poe.ninja (bulk) result (plan 0004 T3); `None` on
+    /// gear results.
+    pub stack_value: Option<StackValue>,
+}
+
+/// League and currency reference rates for the overlay's status line (plan 0004 T2),
+/// sent on every price result and sheet, and by the `get_market` command.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Market {
+    pub league: String,
+    pub leagues: Vec<String>,
+    /// Exalts per Divine Orb and per Chaos Orb from poe.ninja for this league; `None`
+    /// while only the built-in seed rates are loaded (poe.ninja has not answered).
+    pub divine: Option<f64>,
+    pub chaos: Option<f64>,
+    /// Whole minutes since the rates were fetched.
+    pub rates_age_mins: Option<u64>,
+}
+
+/// What the copied stack of a bulk item is worth (plan 0004 T3).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StackValue {
+    /// Count from the copy's `Stack Size` line; 1 when the copy has none.
+    pub count: u32,
+    /// Stack value in exalt-equivalents, and as display text.
+    pub total: f64,
+    pub total_display: String,
 }
 
 impl PriceResult {
@@ -204,19 +243,17 @@ impl PriceResult {
     pub fn invalid() -> Self {
         PriceResult::message(
             "No item",
-            DEFAULT_LEAGUE,
             PriceStatus::Error,
             "No PoE2 item under the cursor — hover an item, then press Ctrl+Alt+D.",
-            Vec::new(),
+            None,
         )
     }
 
     fn message(
         item: &str,
-        league: &str,
         status: PriceStatus,
         message: impl Into<String>,
-        leagues: Vec<String>,
+        snapshot: Option<&CacheSnapshot>,
     ) -> Self {
         PriceResult {
             status,
@@ -226,8 +263,11 @@ impl PriceResult {
             total: None,
             parsed_stats: Vec::new(),
             base_properties: Vec::new(),
-            league: league.to_string(),
-            leagues,
+            league: snapshot.map_or(DEFAULT_LEAGUE, |s| &s.league).to_string(),
+            leagues: snapshot.map(|s| s.leagues.clone()).unwrap_or_default(),
+            verdict: None,
+            market: snapshot.map(CacheSnapshot::market),
+            stack_value: None,
         }
     }
 }
@@ -244,6 +284,8 @@ pub struct PriceSheet {
     pub entries: Vec<SheetEntry>,
     /// "1 D = N E · N C · 1 C = N E" on the Currency sheet, else `None`.
     pub rates: Option<String>,
+    /// League and rates for the status line (plan 0004 T2).
+    pub market: Market,
 }
 
 /// One tab group on the sheet panel: a group name and its category labels.
@@ -263,13 +305,17 @@ pub fn display_name(item: &ParsedItem) -> String {
     }
 }
 
-/// A successful bulk (poe.ninja) result — one listing, no toggleable filters.
-fn bulk_result(
-    item: &ParsedItem,
-    league: String,
-    leagues: Vec<String>,
-    listing: Listing,
-) -> PriceResult {
+/// A successful bulk (poe.ninja) result — one listing, no toggleable filters, and the
+/// value of the copied stack. A Divine Orb stack is valued in exalts, like its unit
+/// price: "3 Divine Orbs are worth 3 D" says nothing.
+fn bulk_result(item: &ParsedItem, snapshot: &CacheSnapshot, listing: Listing) -> PriceResult {
+    let count = item.stack_size.unwrap_or(1).max(1);
+    let total = round2(listing.exalt_val * f64::from(count));
+    let total_display = if item.name == "Divine Orb" {
+        format!("{total} E")
+    } else {
+        ninja::display_value(total, snapshot.divine())
+    };
     PriceResult {
         status: PriceStatus::Success,
         item: display_name(item),
@@ -278,8 +324,11 @@ fn bulk_result(
         total: None,
         parsed_stats: Vec::new(),
         base_properties: Vec::new(),
-        league,
-        leagues,
+        league: snapshot.league.clone(),
+        leagues: snapshot.leagues.clone(),
+        verdict: None,
+        market: Some(snapshot.market()),
+        stack_value: Some(StackValue { count, total, total_display }),
     }
 }
 
@@ -478,6 +527,29 @@ pub(crate) struct CacheSnapshot {
     /// The league actually queried — the user override if it is a current league,
     /// otherwise the first fetched league (current challenge league).
     pub league: String,
+    /// Age of `rates` when they came from poe.ninja for `league`; `None` while they are
+    /// the built-in seeds.
+    pub rates_age: Option<Duration>,
+}
+
+impl CacheSnapshot {
+    /// Exalts per Divine Orb: poe.ninja's rate, or the seed until it answers.
+    pub fn divine(&self) -> f64 {
+        self.rates.get("divine").copied().unwrap_or(SEED_DIVINE_EXALTS)
+    }
+
+    /// The status-line view of this snapshot (plan 0004 T2). Seed rates are never
+    /// reported as market rates.
+    pub fn market(&self) -> Market {
+        let live = |k: &str| self.rates_age.and_then(|_| self.rates.get(k).copied());
+        Market {
+            league: self.league.clone(),
+            leagues: self.leagues.clone(),
+            divine: live("divine"),
+            chaos: live("chaos"),
+            rates_age_mins: self.rates_age.map(|a| a.as_secs() / 60),
+        }
+    }
 }
 
 fn fresh<T>(slot: &Option<(Instant, T)>, ttl: Duration) -> bool {
@@ -547,7 +619,7 @@ impl Pricing {
             if let Some(listing) =
                 ninja::price_bulk(&self.client, &league, item, &snapshot.rates).await
             {
-                return bulk_result(item, league, snapshot.leagues, listing);
+                return bulk_result(item, &snapshot, listing);
             }
             // poe.ninja has no price for it — fall through to the trade2 auction path.
         }
@@ -557,10 +629,9 @@ impl Pricing {
         if let Some(wait) = self.check_lockout() {
             return PriceResult::message(
                 &display_name(item),
-                &league,
                 PriceStatus::RateLimited,
                 format!("Rate limit approaching — wait {wait}s"),
-                snapshot.leagues,
+                Some(&snapshot),
             );
         }
 
@@ -591,7 +662,7 @@ impl Pricing {
         }
         .unwrap_or_default();
         PriceSheet {
-            league: snapshot.league,
+            league: snapshot.league.clone(),
             category: label.to_string(),
             groups: ninja::SHEET_GROUPS
                 .iter()
@@ -602,7 +673,14 @@ impl Pricing {
                 .collect(),
             entries: sheet.entries,
             rates: sheet.rates,
+            market: snapshot.market(),
         }
+    }
+
+    /// League and rates for the status line (plan 0004 T2), for the tools that carry
+    /// no pricing payload (waystone, regex, idle).
+    pub async fn market(&self) -> Market {
+        self.ensure_caches().await.market()
     }
 
     /// Re-price the last-checked item with user-edited filters and/or a new league (the
@@ -627,10 +705,9 @@ impl Pricing {
         else {
             return PriceResult::message(
                 "No item",
-                &lg,
                 PriceStatus::Error,
                 "Nothing to requery — price-check an item first",
-                snapshot.leagues,
+                Some(&snapshot),
             );
         };
 
@@ -638,7 +715,7 @@ impl Pricing {
             if let Some(listing) =
                 ninja::price_bulk(&self.client, &lg, &item, &snapshot.rates).await
             {
-                return bulk_result(&item, lg, snapshot.leagues, listing);
+                return bulk_result(&item, &snapshot, listing);
             }
         }
 
@@ -654,8 +731,11 @@ impl Pricing {
                 total: None,
                 parsed_stats,
                 base_properties,
+                market: Some(snapshot.market()),
                 league: lg,
                 leagues: snapshot.leagues,
+                verdict: None,
+                stack_value: None,
             };
         }
 
@@ -732,12 +812,17 @@ impl Pricing {
             }
         }
 
+        let rates_age = c
+            .rates_at
+            .filter(|_| c.rates_league.as_deref() == Some(league.as_str()))
+            .map(|at| at.elapsed());
         CacheSnapshot {
             stats: c.stats.as_ref().map(|(_, s)| s.clone()).unwrap_or_default(),
             items: c.items.as_ref().map(|(_, i)| i.clone()).unwrap_or_default(),
             rates: c.rates.clone(),
             leagues,
             league,
+            rates_age,
         }
     }
 
@@ -932,6 +1017,109 @@ mod league_tests {
 }
 
 #[cfg(test)]
+mod payload_tests {
+    //! Plan 0004 T2 (league and rates on every payload) and T3 (stack value).
+    use super::*;
+
+    fn snapshot(live: bool) -> CacheSnapshot {
+        let mut rates = seeded_rates();
+        rates.insert("divine".into(), 945.7);
+        rates.insert("chaos".into(), 158.88);
+        CacheSnapshot {
+            stats: Arc::new(Vec::new()),
+            items: Arc::new(Vec::new()),
+            rates,
+            leagues: vec!["Standard".into(), "Hardcore".into()],
+            league: "Standard".into(),
+            rates_age: live.then(|| Duration::from_secs(4 * 60 + 30)),
+        }
+    }
+
+    fn unit(exalt_val: f64, display: &str) -> Listing {
+        Listing {
+            display: display.into(),
+            exalt_val,
+            age: "poe.ninja avg".into(),
+            age_hours: None,
+        }
+    }
+
+    fn stack(name: &str, size: &str) -> ParsedItem {
+        parse_item(&format!(
+            "Item Class: Stackable Currency\nRarity: Currency\n{name}\n--------\n{size}"
+        ))
+        .unwrap()
+    }
+
+    #[test]
+    fn market_carries_live_rates_and_their_age() {
+        let m = snapshot(true).market();
+        assert_eq!(m.league, "Standard");
+        assert_eq!(m.leagues, vec!["Standard", "Hardcore"]);
+        assert_eq!((m.divine, m.chaos, m.rates_age_mins), (Some(945.7), Some(158.88), Some(4)));
+    }
+
+    #[test]
+    fn market_rates_are_absent_not_zero_without_poe_ninja() {
+        let m = snapshot(false).market();
+        assert_eq!((m.divine, m.chaos, m.rates_age_mins), (None, None, None));
+        assert_eq!(m.league, "Standard");
+    }
+
+    #[test]
+    fn every_price_result_carries_the_market() {
+        let snap = snapshot(true);
+        let item = stack("Chaos Orb", "Stack Size: 1/10");
+        let bulk = bulk_result(&item, &snap, unit(158.88, "158.88 E"));
+        assert_eq!(bulk.market, Some(snap.market()));
+        let msg = PriceResult::message("x", PriceStatus::RateLimited, "wait", Some(&snap));
+        assert_eq!(msg.market, Some(snap.market()));
+        assert_eq!((msg.league.as_str(), msg.leagues.len()), ("Standard", 2));
+        // Unparsed clipboard: no snapshot was taken, so no market to report.
+        assert_eq!(PriceResult::invalid().market, None);
+    }
+
+    #[test]
+    fn stack_size_is_parsed_from_the_copy() {
+        assert_eq!(stack("Chaos Orb", "Stack Size: 12/40").stack_size, Some(12));
+        assert_eq!(stack("Chaos Orb", "Stack Size: 1,234/5,000").stack_size, Some(1234));
+        assert_eq!(stack("Chaos Orb", "Reroll a Rare item").stack_size, None);
+    }
+
+    #[test]
+    fn bulk_result_values_the_whole_stack() {
+        let snap = snapshot(true);
+        let b = bulk_result(&stack("Chaos Orb", "Stack Size: 12/40"), &snap, unit(158.88, "158.88 E"))
+            .stack_value
+            .unwrap();
+        assert_eq!((b.count, b.total), (12, 1906.56));
+        assert_eq!(b.total_display, "2.02 D");
+
+        let one = bulk_result(&stack("Chaos Orb", "Stack Size: 1/40"), &snap, unit(158.88, "158.88 E"));
+        assert_eq!(one.stack_value.unwrap().count, 1);
+        let none = bulk_result(&stack("Chaos Orb", "Reroll"), &snap, unit(158.88, "158.88 E"));
+        assert_eq!(none.stack_value.unwrap().count, 1);
+    }
+
+    #[test]
+    fn a_divine_stack_is_valued_in_exalts() {
+        // "3 Divine Orbs are worth 3 D" says nothing; the unit price is in exalts too.
+        let snap = snapshot(true);
+        let b = bulk_result(&stack("Divine Orb", "Stack Size: 3/20"), &snap, unit(945.7, "945.7 E"))
+            .stack_value
+            .unwrap();
+        assert_eq!(b.total_display, "2837.1 E");
+    }
+
+    #[test]
+    fn gear_results_carry_no_stack_value() {
+        let snap = snapshot(true);
+        let r = PriceResult::message("x", PriceStatus::Empty, "none", Some(&snap));
+        assert_eq!(r.stack_value, None);
+    }
+}
+
+#[cfg(test)]
 mod net_tests {
     //! Live end-to-end smoke tests against poe.ninja + the GGG trade2 API. `#[ignore]`d
     //! so normal `cargo test` stays offline; run with `cargo test -- --ignored`.
@@ -959,6 +1147,15 @@ mod net_tests {
         assert_eq!(chaos.status, PriceStatus::Success);
         assert!(chaos.listings[0].exalt_val > 0.0);
         assert!(chaos.listings[0].display.ends_with('E'));
+
+        // Plan 0004 T2/T3: live rates on the result, and a stack value.
+        let m = chaos.market.clone().unwrap();
+        eprintln!("market → {m:?} stack → {:?}", chaos.stack_value);
+        assert!(m.divine.is_some_and(|d| d > 1.0) && m.chaos.is_some_and(|c| c > 0.0));
+        let stack = tauri::async_runtime::block_on(p.price(
+            &parse_item("Item Class: Stackable Currency\nRarity: Currency\nChaos Orb\n--------\nStack Size: 7/10").unwrap(),
+        ));
+        assert_eq!(stack.stack_value.unwrap().count, 7);
     }
 
     #[test]
@@ -994,6 +1191,16 @@ mod net_tests {
         // The round-trip + serde must succeed (no Error status); a real query returns
         // Success or Empty depending on current listings.
         assert!(matches!(r.status, PriceStatus::Success | PriceStatus::Empty));
+        // Plan 0004 T1: listings come with an age in hours and a verdict over them.
+        eprintln!(
+            "verdict={:?} ages={:?}",
+            r.verdict,
+            r.listings.iter().map(|l| (&l.display, l.age_hours)).collect::<Vec<_>>()
+        );
+        if r.status == PriceStatus::Success {
+            assert!(r.verdict.is_some());
+            assert!(r.listings.iter().all(|l| l.age_hours.is_some()));
+        }
         // Life + each resistance mapped to its own per-element pseudo (no combined total).
         assert!(r
             .parsed_stats

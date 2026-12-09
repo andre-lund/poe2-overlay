@@ -48,6 +48,9 @@ pub struct DangerReport {
     pub item: String,
     pub level: DangerLevel,
     pub flags: Vec<DangerFlag>,
+    /// Mod lines no rule matched (plan 0004 T9): the overlay lists flagged mods only and
+    /// names how many others there are.
+    pub unflagged: usize,
 }
 
 /// A keyword rule: every keyword (lowercased substring) must be present in a mod line.
@@ -158,8 +161,15 @@ pub fn is_waystone(item: &ParsedItem) -> bool {
 /// mods is `Safe`.
 pub fn analyze(item: &ParsedItem) -> DangerReport {
     let mut flags: Vec<DangerFlag> = Vec::new();
-    for stat in &item.stats {
+    let mut unflagged = 0;
+    // The parser's stat list also holds the name and base-type lines and the copy's
+    // description ("Can be used in a Map Device …"); they are not mods.
+    let mods = item.stats.iter().filter(|s| {
+        s.text != item.name && s.text != item.base_type && !s.text.starts_with("Can be used in")
+    });
+    for stat in mods {
         let lower = stat.text.to_lowercase();
+        let before = flags.len();
         for rule in RULES {
             if rule.keywords.iter().all(|k| lower.contains(k)) {
                 flags.push(DangerFlag {
@@ -169,6 +179,9 @@ pub fn analyze(item: &ParsedItem) -> DangerReport {
                     why: rule.why.to_string(),
                 });
             }
+        }
+        if flags.len() == before {
+            unflagged += 1;
         }
     }
 
@@ -215,6 +228,7 @@ pub fn analyze(item: &ParsedItem) -> DangerReport {
         item: display_name(item),
         level,
         flags,
+        unflagged,
     }
 }
 
@@ -228,6 +242,37 @@ mod tests {
             "Item Class: Waystones\nRarity: Rare\nDread Core\nWaystone (Tier 15)\n--------\nWaystone Tier: 15\nItem Quantity: +40% (augmented)\n--------\n{mods}"
         ))
         .unwrap()
+    }
+
+    #[test]
+    fn a_real_waystone_counts_only_its_mod_lines() {
+        // The copy's description line ("Can be used in a Map Device …") is not a mod.
+        let item = parse_item(include_str!("trade/fixtures/waystone_profane_bearings.txt")).unwrap();
+        let r = analyze(&item);
+        let flagged: HashSet<&str> = r
+            .flags
+            .iter()
+            .filter(|f| !f.matched.is_empty())
+            .map(|f| f.matched.as_str())
+            .collect();
+        assert_eq!(flagged.len() + r.unflagged, 7);
+    }
+
+    #[test]
+    fn counts_the_mods_no_rule_flagged() {
+        // Plan 0004 T9: the overlay lists flagged mods only, with a count of the rest.
+        let r = analyze(&waystone(
+            "Monsters have 260% increased Critical Hit Chance\n\
+             32% increased Rarity of Items found in this Area\n\
+             Area contains 2 additional packs of Undead",
+        ));
+        assert_eq!((r.flags.len(), r.unflagged), (1, 2));
+
+        let safe = analyze(&waystone(
+            "32% increased Rarity of Items found in this Area\n\
+             Area contains 2 additional packs of Undead",
+        ));
+        assert_eq!((safe.level, safe.flags.len(), safe.unflagged), (DangerLevel::Safe, 0, 2));
     }
 
     #[test]

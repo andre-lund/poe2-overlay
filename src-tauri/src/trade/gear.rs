@@ -279,6 +279,7 @@ pub async fn run_gear_query(
         PriceStatus::Success
     };
     let message = listings.is_empty().then(|| "No priced listings".to_string());
+    let verdict = super::verdict::verdict(&listings, snapshot.divine());
     let mut res = result(
         &name,
         league,
@@ -290,6 +291,7 @@ pub async fn run_gear_query(
         snapshot,
     );
     res.total = total;
+    res.verdict = verdict;
     res
 }
 
@@ -660,6 +662,7 @@ fn normalize_listings(body: &Value, rates: &std::collections::HashMap<String, f6
     let Some(results) = body.get("result").and_then(|r| r.as_array()) else {
         return Vec::new();
     };
+    let now = unix_now();
     let mut prices: Vec<Listing> = Vec::new();
     for res in results {
         let Some(listing) = res.get("listing") else {
@@ -682,15 +685,14 @@ fn normalize_listings(body: &Value, rates: &std::collections::HashMap<String, f6
         if sym != "E" && sym != "D" {
             display = format!("{display} ({} E)", super::round2(exalt_val));
         }
-        let age = listing
-            .get("indexed")
-            .and_then(|i| i.as_str())
-            .map(format_age)
-            .unwrap_or_default();
+        let indexed = listing.get("indexed").and_then(|i| i.as_str());
+        let age = indexed.map(format_age).unwrap_or_default();
+        let age_hours = indexed.and_then(|i| age_hours(i, now));
         prices.push(Listing {
             display,
             exalt_val,
             age,
+            age_hours,
         });
     }
     prices.sort_by(|a, b| a.exalt_val.total_cmp(&b.exalt_val));
@@ -722,11 +724,7 @@ fn format_age(indexed: &str) -> String {
     let Some(then) = parse_iso_to_unix(indexed) else {
         return String::new();
     };
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
-        .unwrap_or(0);
-    let diff = (now - then).max(0);
+    let diff = (unix_now() - then).max(0);
     if diff < 60 {
         format!("{diff}s")
     } else if diff < 3600 {
@@ -736,6 +734,19 @@ fn format_age(indexed: &str) -> String {
     } else {
         format!("{}d", diff / 86400)
     }
+}
+
+/// Hours from an ISO-8601 timestamp to `now` (Unix seconds), for the price axis's
+/// fresh/stale marks (plan 0004 T1). `None` if the timestamp can't be parsed.
+fn age_hours(indexed: &str, now: i64) -> Option<f64> {
+    parse_iso_to_unix(indexed).map(|then| (now - then).max(0) as f64 / 3600.0)
+}
+
+fn unix_now() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
 }
 
 /// Parse `YYYY-MM-DDTHH:MM:SSZ` (UTC) to a Unix timestamp without a date crate.
@@ -783,6 +794,9 @@ fn result(
         league: league.to_string(),
         leagues: snapshot.leagues.clone(),
         total: None,
+        verdict: None,
+        market: Some(snapshot.market()),
+        stack_value: None,
     }
 }
 
@@ -821,6 +835,7 @@ mod tests {
             quality: None,
             sockets: None,
             gem_level: None,
+            stack_size: None,
             stats: mods
                 .iter()
                 .map(|t| ItemStat {
@@ -996,6 +1011,32 @@ mod tests {
         assert_eq!((s.value.as_str(), s.active), ("true", false));
         let u = prop(&props, "identified");
         assert_eq!((u.value.as_str(), u.active), ("false", false));
+    }
+
+    #[test]
+    fn gear_result_carries_the_market() {
+        // Plan 0004 T2: the status line reads league and rates off every result.
+        let snap = CacheSnapshot {
+            stats: Default::default(),
+            items: Default::default(),
+            rates: [("divine".to_string(), 945.7), ("chaos".to_string(), 158.88)].into(),
+            leagues: vec!["Standard".into()],
+            league: "Standard".into(),
+            rates_age: Some(std::time::Duration::from_secs(60)),
+        };
+        let r = result("x", "Standard", PriceStatus::Empty, None, Vec::new(), Vec::new(), Vec::new(), &snap);
+        assert_eq!(r.market, Some(snap.market()));
+        assert_eq!(r.market.unwrap().divine, Some(945.7));
+    }
+
+    #[test]
+    fn listing_age_in_hours() {
+        let now = parse_iso_to_unix("2026-12-09T13:30:00Z").unwrap();
+        assert_eq!(age_hours("2026-12-09T10:00:00Z", now), Some(3.5));
+        assert_eq!(age_hours("2026-12-06T13:30:00Z", now), Some(72.0));
+        // A clock skewed past `now` is fresh, not negative.
+        assert_eq!(age_hours("2026-12-09T14:00:00Z", now), Some(0.0));
+        assert_eq!(age_hours("yesterday", now), None);
     }
 
     #[test]

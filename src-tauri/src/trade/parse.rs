@@ -87,6 +87,7 @@ pub fn parse_item(text: &str) -> Option<ParsedItem> {
         quality: None,
         sockets: None,
         gem_level: None,
+        stack_size: None,
         stats: Vec::new(),
         props: ItemProps::default(),
     };
@@ -112,6 +113,10 @@ pub fn parse_item(text: &str) -> Option<ParsedItem> {
             if let Some(c) = QUALITY_RE.captures(line) {
                 item.quality = c[1].parse().ok();
             }
+        }
+        if let Some(v) = line.strip_prefix("Stack Size:") {
+            let count: String = v.split('/').next().unwrap_or("").chars().filter(char::is_ascii_digit).collect();
+            item.stack_size = count.parse().ok();
         }
         if let Some(v) = line.strip_prefix("Sockets:") {
             item.sockets = Some(v.chars().filter(char::is_ascii_alphabetic).count() as u32);

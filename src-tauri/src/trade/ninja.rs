@@ -250,6 +250,7 @@ pub async fn price_bulk(
         display: currency_display(&ninja_id, exalt_val, divine),
         exalt_val,
         age: "poe.ninja avg".to_string(),
+        age_hours: None,
     })
 }
 
@@ -265,7 +266,7 @@ fn currency_display(ninja_id: &str, exalt_val: f64, divine: f64) -> String {
 }
 
 /// Exalt-or-divine price display shared by bulk pricing and the rune sheet.
-fn display_value(exalt_val: f64, divine: f64) -> String {
+pub(super) fn display_value(exalt_val: f64, divine: f64) -> String {
     if exalt_val >= divine {
         format!("{} D", round2(exalt_val / divine))
     } else {

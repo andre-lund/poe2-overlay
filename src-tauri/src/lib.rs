@@ -53,6 +53,24 @@ async fn get_price_sheet(
     Ok(pricing.price_sheet(&category).await)
 }
 
+/// League and currency rates for the status line (plan 0004 T2), for the tools that
+/// carry no pricing payload (waystone, regex, idle).
+#[tauri::command]
+async fn get_market(pricing: State<'_, trade::Pricing>) -> Result<trade::Market, ()> {
+    Ok(pricing.market().await)
+}
+
+/// Switch league from the status line's picker (plan 0004 T2) without a price check:
+/// the next check, sheet and requery use it. Returns the market for the new league.
+#[tauri::command]
+async fn set_league(
+    pricing: State<'_, trade::Pricing>,
+    league: String,
+) -> Result<trade::Market, ()> {
+    pricing.set_league(Some(league));
+    Ok(pricing.market().await)
+}
+
 /// Write a cheat-sheet pattern to the X11 clipboard so the user can paste it into the
 /// game's Ctrl-F box. `Err` if the X11 clipboard isn't available (regex copy disabled).
 #[tauri::command]
@@ -92,9 +110,10 @@ pub fn run() {
                 }
             }
             // The `--regex` cheat-sheet trigger (T8, ADR-0006) stays disabled: its
-            // Ctrl+Alt+F binding now opens the rune sheet. The backend command + Vue
-            // panel are retained, dormant, for an easy restore — re-add a `--regex`
-            // branch here and an installer shortcut to re-enable.
+            // Ctrl+Alt+F binding now opens the rune sheet. The cheat-sheet itself is
+            // reachable from the overlay's tool rail (plan 0004 T10); the frontend still
+            // listens for `show-regex`, so re-adding a `--regex` branch here and an
+            // installer shortcut restores the hotkey.
         }))
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
@@ -102,6 +121,8 @@ pub fn run() {
             requery,
             get_cheatsheet,
             get_price_sheet,
+            get_market,
+            set_league,
             copy_to_clipboard
         ])
         .setup(|app| {
