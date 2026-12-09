@@ -11,11 +11,15 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-use super::{ItemStat, ParsedItem};
+use super::{ItemProps, ItemStat, ParsedItem};
 
 static LEVEL_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"Level:\s*(\d+)").unwrap());
 static QUALITY_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\+(\d+)").unwrap());
 static TIER_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"tier: (\d+)").unwrap());
+static RANGE_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(\d+)-(\d+)").unwrap());
+/// The waystone base-type line, which is where current copies carry the tier.
+static WAYSTONE_TIER_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^Waystone \(Tier (\d+)\)$").unwrap());
 
 /// Item classes priced in bulk via poe.ninja rather than the trade2 auction.
 const BULK_CLASSES: &[&str] = &[
@@ -44,6 +48,9 @@ const METADATA_KEYWORDS: &[&str] = &[
     "Quality:",
     "Sockets:",
 ];
+
+/// Whole-line item-state flags: parsed into [`ItemProps`], never collected as modifiers.
+const FLAG_LINES: &[&str] = &["Corrupted", "Mirrored", "Unidentified", "Sanctified"];
 
 /// Colon-bearing lines that ARE modifiers and must not be skipped.
 const STAT_PREFIX_EXCEPTIONS: &[&str] = &["Grants Skill:", "Bonded:", "Adds"];
@@ -81,6 +88,7 @@ pub fn parse_item(text: &str) -> Option<ParsedItem> {
         sockets: None,
         gem_level: None,
         stats: Vec::new(),
+        props: ItemProps::default(),
     };
 
     for line in &lines {
@@ -108,6 +116,7 @@ pub fn parse_item(text: &str) -> Option<ParsedItem> {
         if let Some(v) = line.strip_prefix("Sockets:") {
             item.sockets = Some(v.chars().filter(char::is_ascii_alphabetic).count() as u32);
         }
+        parse_property(line, &mut item.props);
     }
 
     if BULK_CLASSES.contains(&item.item_class.as_str()) || item.rarity.is_empty() {
@@ -161,6 +170,53 @@ pub fn parse_item(text: &str) -> Option<ParsedItem> {
     Some(item)
 }
 
+/// Read one property-block or state-flag line into `props`. Keys match the whole text
+/// before the colon, so modifier lines ("+197 to Evasion Rating", "Adds 4 to 51
+/// Lightning Damage") never collide with properties.
+fn parse_property(line: &str, p: &mut ItemProps) {
+    match line {
+        "Corrupted" => p.corrupted = true,
+        "Mirrored" => p.mirrored = true,
+        "Unidentified" => p.unidentified = true,
+        "Sanctified" => p.sanctified = true,
+        _ => {}
+    }
+    if let Some(c) = WAYSTONE_TIER_RE.captures(line) {
+        p.waystone_tier = c[1].parse().ok();
+    }
+    let Some((key, value)) = line.split_once(':') else {
+        return;
+    };
+    let int = || leading_number(value).map(|v| v as u32);
+    match key {
+        "Physical Damage" => p.phys_avg += average_hit(value),
+        "Fire Damage" | "Cold Damage" | "Lightning Damage" => p.ele_avg += average_hit(value),
+        "Chaos Damage" => p.chaos_avg += average_hit(value),
+        "Attacks per Second" => p.aps = leading_number(value),
+        "Critical Hit Chance" => p.crit = leading_number(value),
+        "Armour" => p.armour = int(),
+        "Evasion Rating" => p.evasion = int(),
+        "Energy Shield" => p.energy_shield = int(),
+        "Block chance" => p.block = int(),
+        "Spirit" => p.spirit = int(),
+        "Waystone Tier" => p.waystone_tier = int(),
+        _ => {}
+    }
+}
+
+/// `"120-222 (augmented)"` → 171.0: the mean of every `min-max` range on the line.
+fn average_hit(value: &str) -> f64 {
+    RANGE_RE
+        .captures_iter(value)
+        .filter_map(|c| Some((c[1].parse::<f64>().ok()? + c[2].parse::<f64>().ok()?) / 2.0))
+        .sum()
+}
+
+/// `" 15.95% (augmented)"` → 15.95: the first token, `%` stripped.
+fn leading_number(value: &str) -> Option<f64> {
+    value.split_whitespace().next()?.trim_end_matches('%').parse().ok()
+}
+
 /// Walk the lines a second time collecting modifier lines, tracking the current
 /// affix source/tier from any `{ … Modifier … }` annotation block.
 fn collect_stats(lines: &[&str], item: &mut ParsedItem) {
@@ -169,6 +225,9 @@ fn collect_stats(lines: &[&str], item: &mut ParsedItem) {
 
     for line in lines {
         if METADATA_KEYWORDS.iter().any(|k| line.starts_with(k)) {
+            continue;
+        }
+        if FLAG_LINES.contains(line) {
             continue;
         }
         if line.to_lowercase().contains("uses remaining") {
@@ -263,6 +322,88 @@ mod tests {
         // cursor) has no "Item Class:" header — must be rejected, not priced.
         assert!(parse_item("lets do some research into this before any decisions").is_none());
         assert!(parse_item("https://example.com/foo?bar=baz").is_none());
+    }
+
+    // `fixtures/` holds real PoE2 clipboard copies, posted verbatim in public
+    // Exiled-Exchange-2 bug reports (2024-12 to 2026-06). Expected DPS values are
+    // average hit (min+max)/2 per damage line times attacks per second.
+
+    fn approx(a: Option<f64>, b: f64) -> bool {
+        a.is_some_and(|a| (a - b).abs() < 1e-6)
+    }
+
+    #[test]
+    fn weapon_properties_and_dps() {
+        // Physical 120-222 + Lightning 2-49 at 1.20 APS.
+        let p = parse_item(include_str!("fixtures/bow_torment_thirst.txt")).unwrap().props;
+        assert!(approx(p.aps, 1.2));
+        assert!(approx(p.crit, 5.0));
+        assert!(approx(p.pdps(), 205.2));
+        assert!(approx(p.edps(), 30.6));
+        assert!(approx(p.dps(), 235.8));
+        assert_eq!(p.armour, None);
+    }
+
+    #[test]
+    fn total_dps_includes_chaos() {
+        // Physical 12-15, Lightning 4-51, Chaos 41-69 at 1.20 APS.
+        let p = parse_item(include_str!("fixtures/bow_victory_bane.txt")).unwrap().props;
+        assert!(approx(p.pdps(), 16.2));
+        assert!(approx(p.edps(), 33.0));
+        assert!(approx(p.dps(), 115.2));
+    }
+
+    #[test]
+    fn hybrid_shield_defences_and_block() {
+        let p = parse_item(include_str!("fixtures/shield_arvils_wheel.txt")).unwrap().props;
+        assert_eq!(
+            (p.armour, p.evasion, p.energy_shield, p.block),
+            (Some(16), Some(11), None, Some(36))
+        );
+        assert_eq!(p.dps(), None);
+    }
+
+    #[test]
+    fn buckler_block_and_evasion() {
+        let i = parse_item(include_str!("fixtures/buckler_doom_bastion.txt")).unwrap();
+        assert_eq!((i.props.block, i.props.evasion, i.quality), (Some(20), Some(496), Some(20)));
+    }
+
+    #[test]
+    fn sceptre_spirit() {
+        let p = parse_item(include_str!("fixtures/sceptre_skull_song.txt")).unwrap().props;
+        assert_eq!(p.spirit, Some(152));
+    }
+
+    #[test]
+    fn corrupted_waystone_with_tier_from_base_line() {
+        let i = parse_item(include_str!("fixtures/waystone_profane_bearings.txt")).unwrap();
+        assert!(i.props.corrupted);
+        assert!(!i.props.mirrored && !i.props.unidentified && !i.props.sanctified);
+        assert_eq!(i.props.waystone_tier, Some(15));
+        // The flag line is item state, not a modifier.
+        assert!(!i.stats.iter().any(|s| s.text == "Corrupted"));
+    }
+
+    #[test]
+    fn older_waystone_tier_property_line() {
+        // Pre-0.3 copies carried the tier as a property line.
+        let i = parse_item("Item Class: Waystones\nRarity: Normal\nWaystone\n--------\nWaystone Tier: 12")
+            .unwrap();
+        assert_eq!(i.props.waystone_tier, Some(12));
+    }
+
+    #[test]
+    fn mirrored_unidentified_sanctified_flags() {
+        // No real copy with these flags on hand: synthetic, in the clipboard's shape.
+        let i = parse_item(
+            "Item Class: Rings\nRarity: Rare\nDoom Coil\nGold Ring\n--------\nItem Level: 80\n\
+             --------\nUnidentified\n--------\nMirrored\n--------\nSanctified",
+        )
+        .unwrap();
+        assert!(i.props.unidentified && i.props.mirrored && i.props.sanctified);
+        assert!(!i.props.corrupted);
+        assert!(!i.stats.iter().any(|s| FLAG_LINES.contains(&s.text.as_str())));
     }
 
     #[test]

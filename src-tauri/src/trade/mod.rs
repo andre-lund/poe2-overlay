@@ -76,6 +76,55 @@ pub struct ParsedItem {
     pub sockets: Option<u32>,
     pub gem_level: Option<u32>,
     pub stats: Vec<ItemStat>,
+    pub props: ItemProps,
+}
+
+/// The item's property block (damage, defences, block, spirit, waystone tier) and its
+/// state flags, as the copy displays them: values already include quality and local
+/// mods, which is also how trade2 indexes its equipment filters.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ItemProps {
+    /// Average damage per hit: physical, elemental (fire + cold + lightning), chaos.
+    pub phys_avg: f64,
+    pub ele_avg: f64,
+    pub chaos_avg: f64,
+    pub aps: Option<f64>,
+    /// Critical hit chance in percent.
+    pub crit: Option<f64>,
+    pub armour: Option<u32>,
+    pub evasion: Option<u32>,
+    pub energy_shield: Option<u32>,
+    /// Block chance in percent.
+    pub block: Option<u32>,
+    pub spirit: Option<u32>,
+    pub waystone_tier: Option<u32>,
+    pub corrupted: bool,
+    pub mirrored: bool,
+    pub unidentified: bool,
+    pub sanctified: bool,
+}
+
+// Read by the trade2 query builder from plan 0003 T4 on; drop this allow there.
+#[allow(dead_code)]
+impl ItemProps {
+    /// Physical damage per second; `None` for non-weapons.
+    pub fn pdps(&self) -> Option<f64> {
+        self.per_second(self.phys_avg)
+    }
+
+    /// Elemental damage per second; `None` for non-weapons.
+    pub fn edps(&self) -> Option<f64> {
+        self.per_second(self.ele_avg)
+    }
+
+    /// Total damage per second: physical + elemental + chaos.
+    pub fn dps(&self) -> Option<f64> {
+        self.per_second(self.phys_avg + self.ele_avg + self.chaos_avg)
+    }
+
+    fn per_second(&self, avg: f64) -> Option<f64> {
+        self.aps.filter(|_| avg > 0.0).map(|aps| avg * aps)
+    }
 }
 
 // --- Result types (serialized to the overlay; see ADR-0004 event contract) ---

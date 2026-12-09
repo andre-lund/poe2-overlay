@@ -1,0 +1,30 @@
+Item Class: Waystones
+Rarity: Rare
+Profane Bearings
+Waystone (Tier 15)
+--------
+Revives Available: 0 (augmented)
+Item Rarity: +29% (augmented)
+Pack Size: +7% (augmented)
+Monster Effectiveness: +44% (augmented)
+Waystone Drop Chance: +90% (augmented)
+--------
+Item Level: 81
+--------
+{ Suffix Modifier "Flaming" (Tier: 1) }
+Area has patches of Ignited Ground
+{ Suffix Modifier "of the Unwavering" (Tier: 1) }
+Monsters have 76(70-79)% increased Ailment Threshold
+Monsters have 69(60-69)% increased Stun Threshold
+{ Suffix Modifier "of Smothering" (Tier: 1) }
+Players have 39(40-36)% less Recovery Rate of Life and Energy Shield
+{ Suffix Modifier "of the Prism" (Tier: 1) }
++30(30-34)% Monster Elemental Resistances
+{ Suffix Modifier "of Enfeebling" (Tier: 1) }
+Players are periodically Cursed with Enfeeble — Unscalable Value
+{ Suffix Modifier "of Drought" (Tier: 1) }
+Players gain 32(35-30)% reduced Flask Charges
+--------
+Can be used in a Map Device, allowing you to enter a Map. Waystones can only be used once.
+--------
+Corrupted

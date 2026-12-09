@@ -713,6 +713,7 @@ mod tests {
                     source: "explicit".into(),
                 })
                 .collect(),
+            props: Default::default(),
         }
     }
 

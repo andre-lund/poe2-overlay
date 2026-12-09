@@ -1,0 +1,32 @@
+Item Class: Bucklers
+Rarity: Rare
+Doom Bastion
+Bladeguard Buckler
+--------
+Quality: +20% (augmented)
+Block chance: 20%
+Evasion Rating: 496 (augmented)
+--------
+Requires: Level 61, 112 Dex
+--------
+Sockets: S 
+--------
+Item Level: 81
+--------
+25% increased Armour, Evasion and Energy Shield (rune)
+--------
+Grants Skill: Parry
+--------
+{ Prefix Modifier "Adroit" (Tier: 2) — Defences }
++197(182-204) to Evasion Rating
+{ Prefix Modifier "Athlete's" (Tier: 3) — Life }
++136(120-149) to maximum Life
+{ Prefix Modifier "Mosquito's" (Tier: 6) }
+12(6-13)% increased Evasion Rating
++12(8-13) to Stun Threshold
+{ Suffix Modifier "of the Phantom" (Tier: 1) — Attribute }
++33(31-33) to Dexterity
+{ Suffix Modifier "of Obsidian Skin" (Tier: 1) }
++297(254-304) to Stun Threshold
+{ Suffix Modifier "of Expulsion" (Tier: 3) — Chaos, Resistance }
++18(16-19)% to Chaos Resistance

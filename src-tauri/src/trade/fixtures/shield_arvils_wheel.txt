@@ -1,0 +1,22 @@
+Item Class: Shields
+Rarity: Unique
+Arvil's Wheel
+Hardwood Targe
+--------
+Block chance: 36% (augmented)
+Armour: 16 (augmented)
+Evasion Rating: 11 (augmented)
+--------
+Sockets: S 
+--------
+Item Level: 67
+--------
+46% increased Block chance
+63% increased Armour and Evasion
+Lose 1% of Life on Kill
+Lose 1% of Mana on Kill
+49% increased Skill Effect Duration
+--------
+The unending carnage of war
+mercilessly grinds away
+at body and mind.

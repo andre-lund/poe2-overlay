@@ -1,0 +1,23 @@
+Item Class: Bows
+Rarity: Rare
+Victory Bane
+Advanced Cultist Bow
+--------
+Physical Damage: 12-15 (augmented)
+Lightning Damage: 4-51 (augmented)
+Chaos Damage: 41-69 (augmented)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.20
+--------
+Requirements:
+Level: 59
+Dex: 135
+--------
+Item Level: 71
+--------
+35% increased Physical Damage
+Adds 9 to 11 Physical Damage
+Adds 4 to 51 Lightning Damage
++78 to Accuracy Rating
++4 to Level of all Projectile Skills
++28 to Dexterity
