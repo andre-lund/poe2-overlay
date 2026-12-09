@@ -99,6 +99,7 @@ interface PriceSheet {
   category: string;
   groups: SheetGroup[];
   entries: SheetEntry[];
+  rates: string | null; // "1 D = N E · N C · 1 C = N E", Currency sheet only
 }
 
 const itemName = ref("");
@@ -462,6 +463,7 @@ onUnmounted(() => {
               {{ catsOpen ? "▾ categories" : "▸ categories" }}
             </button>
           </div>
+          <div v-if="priceSheet.rates" class="sheet-rates">{{ priceSheet.rates }}</div>
         </header>
         <template v-if="catsOpen">
           <div class="sheet-groups">
@@ -1021,6 +1023,13 @@ body,
   text-align: center;
   font-size: 12px;
   color: var(--ink-dim);
+}
+
+/* Currency sheet: the reference rates, in the price column's gold so they read as prices. */
+.sheet-rates {
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--gold-bright);
 }
 
 .sheet-toggle {

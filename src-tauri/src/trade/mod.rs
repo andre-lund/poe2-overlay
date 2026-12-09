@@ -242,6 +242,8 @@ pub struct PriceSheet {
     pub category: String,
     pub groups: Vec<SheetGroupInfo>,
     pub entries: Vec<SheetEntry>,
+    /// "1 D = N E · N C · 1 C = N E" on the Currency sheet, else `None`.
+    pub rates: Option<String>,
 }
 
 /// One tab group on the sheet panel: a group name and its category labels.
@@ -576,7 +578,7 @@ impl Pricing {
             .find_map(|g| g.categories.iter().find(|(l, _, _)| *l == category))
             .copied()
             .unwrap_or(ninja::SHEET_GROUPS[0].categories[0]);
-        let entries = match source {
+        let sheet = match source {
             ninja::SheetSource::Exchange => {
                 ninja::fetch_price_sheet(&self.client, &snapshot.league, &snapshot.rates, ninja_type)
                     .await
@@ -584,6 +586,7 @@ impl Pricing {
             ninja::SheetSource::Items => {
                 ninja::fetch_item_sheet(&self.client, &snapshot.league, &snapshot.rates, ninja_type)
                     .await
+                    .map(|entries| ninja::SheetData { entries, rates: None })
             }
         }
         .unwrap_or_default();
@@ -597,7 +600,8 @@ impl Pricing {
                     categories: g.categories.iter().map(|(l, _, _)| l.to_string()).collect(),
                 })
                 .collect(),
-            entries,
+            entries: sheet.entries,
+            rates: sheet.rates,
         }
     }
 
@@ -947,7 +951,8 @@ mod net_tests {
         let div = tauri::async_runtime::block_on(p.price(&currency("Divine Orb")));
         eprintln!("Divine Orb → {:?} {:?}", div.status, div.listings);
         assert_eq!(div.status, PriceStatus::Success);
-        assert_eq!(div.listings[0].display, "1 D");
+        // Plan 0003 T9: a divine is priced in exalts ("1 D" said nothing).
+        assert!(div.listings[0].display.ends_with(" E"));
 
         let chaos = tauri::async_runtime::block_on(p.price(&currency("Chaos Orb")));
         eprintln!("Chaos Orb → {:?} {:?}", chaos.status, chaos.listings);

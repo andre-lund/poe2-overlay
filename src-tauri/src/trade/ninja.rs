@@ -245,19 +245,23 @@ pub async fn price_bulk(
 
     let exalt_val = exalt_val?;
     let divine = rates.get("divine").copied().unwrap_or(SEED_DIVINE_EXALTS);
-    let display = if ninja_id == "exalted" {
-        "1 E".to_string()
-    } else if ninja_id == "divine" {
-        "1 D".to_string()
-    } else {
-        display_value(exalt_val, divine)
-    };
 
     Some(Listing {
-        display,
+        display: currency_display(&ninja_id, exalt_val, divine),
         exalt_val,
         age: "poe.ninja avg".to_string(),
     })
+}
+
+/// Price text for one unit of a currency. "1 D" and "1 E" say nothing, so the two
+/// reference orbs are priced against each other: a divine in exalts, an exalt as a
+/// fraction of a divine. Everything else goes through [`display_value`].
+fn currency_display(ninja_id: &str, exalt_val: f64, divine: f64) -> String {
+    match ninja_id {
+        "divine" => format!("{} E", round2(exalt_val)),
+        "exalted" => format!("1/{divine:.0} D"),
+        _ => display_value(exalt_val, divine),
+    }
 }
 
 /// Exalt-or-divine price display shared by bulk pricing and the rune sheet.
@@ -348,17 +352,22 @@ pub const SHEET_GROUPS: &[SheetGroup] = &[
     },
 ];
 
+/// A price sheet's rows, plus the rates line on a sheet that has both the divine and
+/// the chaos row (the Currency sheet).
+#[derive(Debug, Default)]
+pub struct SheetData {
+    pub entries: Vec<SheetEntry>,
+    pub rates: Option<String>,
+}
+
 /// Fetch one poe.ninja exchange category overview for the price sheet, most valuable
-/// first. `primaryValue` is divine-denominated (like everything in this API) and
-/// converts via the response's own exalted rate. Real names come from the response's
-/// `items` metadata, with the id-derived fallback. Best-effort: `None` on any failure
-/// — the sheet renders a retry hint.
+/// first. Best-effort: `None` on any failure — the sheet renders a retry hint.
 pub async fn fetch_price_sheet(
     client: &reqwest::Client,
     league: &str,
     rates: &HashMap<String, f64>,
     ninja_type: &str,
-) -> Option<Vec<SheetEntry>> {
+) -> Option<SheetData> {
     let resp = client
         .get(overview_url())
         .query(&[("league", league), ("type", ninja_type)])
@@ -369,7 +378,15 @@ pub async fn fetch_price_sheet(
         return None;
     }
     let body: Overview = resp.json().await.ok()?;
-    let divine = rates.get("divine").copied().unwrap_or(SEED_DIVINE_EXALTS);
+    exchange_sheet(&body, rates)
+}
+
+/// Build a price sheet from an exchange overview. `primaryValue` is divine-denominated
+/// (like everything in this API) and converts via the response's own exalted rate.
+/// Real names come from the response's `items` metadata, with the id-derived
+/// fallback. The sheet's own divine row, when it has one, is the divine rate for every
+/// row and the rates line, so line and rows agree; other sheets use the cached rate.
+fn exchange_sheet(body: &Overview, rates: &HashMap<String, f64>) -> Option<SheetData> {
     let per_primary = body.exalts_per_primary(rates);
     let names: HashMap<&str, &str> = body
         .items
@@ -377,24 +394,46 @@ pub async fn fetch_price_sheet(
         .filter(|i| !i.name.is_empty())
         .map(|i| (i.id.as_str(), i.name.as_str()))
         .collect();
-
-    let mut entries: Vec<SheetEntry> = body
+    let values: Vec<(&str, f64)> = body
         .lines
         .iter()
-        .filter_map(|l| {
-            let v = l.primary_value.filter(|v| *v > 0.0)? * per_primary;
-            Some(SheetEntry {
-                name: names
-                    .get(l.id.as_str())
-                    .map(|n| n.to_string())
-                    .unwrap_or_else(|| sheet_name(&l.id)),
-                display: display_value(v, divine),
-                exalt_val: v,
-            })
+        .filter_map(|l| Some((l.id.as_str(), l.primary_value.filter(|v| *v > 0.0)? * per_primary)))
+        .collect();
+    let value_of = |id: &str| values.iter().find(|(i, _)| *i == id).map(|(_, v)| *v);
+    let divine_row = value_of("divine");
+    let divine = divine_row
+        .unwrap_or_else(|| rates.get("divine").copied().unwrap_or(SEED_DIVINE_EXALTS));
+
+    let mut entries: Vec<SheetEntry> = values
+        .iter()
+        .map(|&(id, v)| SheetEntry {
+            name: names
+                .get(id)
+                .map(|n| n.to_string())
+                .unwrap_or_else(|| sheet_name(id)),
+            display: currency_display(id, v, divine),
+            exalt_val: v,
         })
         .collect();
     entries.sort_by(|a, b| b.exalt_val.total_cmp(&a.exalt_val));
-    (!entries.is_empty()).then_some(entries)
+    if entries.is_empty() {
+        return None;
+    }
+    let rates = divine_row
+        .zip(value_of("chaos"))
+        .map(|(divine, chaos)| rates_line(divine, chaos));
+    Some(SheetData { entries, rates })
+}
+
+/// The Currency sheet's rates line from two exalt values: a divine in exalts and in
+/// chaos, a chaos in exalts.
+fn rates_line(divine: f64, chaos: f64) -> String {
+    format!(
+        "1 D = {} E · {} C · 1 C = {} E",
+        round2(divine),
+        round2(divine / chaos),
+        round2(chaos)
+    )
 }
 
 fn item_overview_url() -> &'static str {
@@ -578,5 +617,62 @@ mod tests {
     fn sheet_name_restores_currency_aliases() {
         assert_eq!(sheet_name("divine"), "Divine Orb"); // short alias → CURRENCY_MAP reverse
         assert_eq!(sheet_name("adept-rune"), "Adept Rune"); // non-currency → dash-id title case
+    }
+
+    /// A trimmed Standard Currency exchange overview, recorded 2026-12-09.
+    const CURRENCY_OVERVIEW: &str = r#"{
+        "core": {"rates": {"exalted": 945.7, "chaos": 5.95}, "primary": "divine"},
+        "lines": [
+            {"id": "divine", "primaryValue": 1},
+            {"id": "exalted", "primaryValue": 0.001057},
+            {"id": "chaos", "primaryValue": 0.168},
+            {"id": "annul", "primaryValue": 0.2}
+        ],
+        "items": [
+            {"id": "divine", "name": "Divine Orb"},
+            {"id": "exalted", "name": "Exalted Orb"},
+            {"id": "chaos", "name": "Chaos Orb"},
+            {"id": "annul", "name": "Orb of Annulment"}
+        ]
+    }"#;
+
+    fn display_of<'a>(entries: &'a [SheetEntry], name: &str) -> &'a str {
+        &entries.iter().find(|e| e.name == name).unwrap().display
+    }
+
+    #[test]
+    fn currency_sheet_prices_divine_and_exalt_against_each_other() {
+        let body: Overview = serde_json::from_str(CURRENCY_OVERVIEW).unwrap();
+        let sheet = exchange_sheet(&body, &HashMap::new()).unwrap();
+        assert_eq!(display_of(&sheet.entries, "Divine Orb"), "945.7 E");
+        assert_eq!(display_of(&sheet.entries, "Exalted Orb"), "1/946 D");
+        assert_eq!(display_of(&sheet.entries, "Chaos Orb"), "158.88 E");
+        assert_eq!(display_of(&sheet.entries, "Orb of Annulment"), "189.14 E");
+        assert_eq!(
+            sheet.rates.as_deref(),
+            Some("1 D = 945.7 E · 5.95 C · 1 C = 158.88 E")
+        );
+    }
+
+    #[test]
+    fn rates_line_only_on_a_sheet_with_divine_and_chaos_rows() {
+        let body: Overview = serde_json::from_str(
+            r#"{"core": {"rates": {"exalted": 945.7}},
+                "lines": [{"id": "adept-rune", "primaryValue": 0.01}]}"#,
+        )
+        .unwrap();
+        let rates = HashMap::from([("divine".to_string(), 945.7)]);
+        let sheet = exchange_sheet(&body, &rates).unwrap();
+        assert_eq!(sheet.rates, None);
+        assert_eq!(display_of(&sheet.entries, "Adept Rune"), "9.46 E");
+    }
+
+    #[test]
+    fn bulk_reference_orbs_are_priced_against_each_other() {
+        assert_eq!(currency_display("divine", 945.7, 945.7), "945.7 E");
+        assert_eq!(currency_display("exalted", 1.0, 945.7), "1/946 D");
+        // everything else keeps the exalt-or-divine display
+        assert_eq!(currency_display("chaos", 158.88, 945.7), "158.88 E");
+        assert_eq!(currency_display("mirror", 945.7 * 3.0, 945.7), "3 D");
     }
 }
