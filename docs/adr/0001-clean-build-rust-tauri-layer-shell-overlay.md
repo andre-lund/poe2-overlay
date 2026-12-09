@@ -1,5 +1,6 @@
 ---
 status: accepted
+superseded-in-part-by: [ADR-0002, docs/plans/active/0003-1.0-launch-pricing-depth.md T8]
 ---
 
 # 0001 — Build a Wayland-native PoE2 trade overlay as a clean Rust/Tauri layer-shell app (ExileWatch as reference, not a fork)

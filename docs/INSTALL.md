@@ -16,8 +16,8 @@ npm run tauri:build
 
 Produces three bundles under `src-tauri/target/release/bundle/` — `appimage/`, `deb/`,
 `rpm/` — plus the bare binary at `src-tauri/target/release/poe2-overlay`. The
-`tauri:build` script sets `GDK_BACKEND=wayland` + `WEBKIT_DISABLE_DMABUF_RENDERER=1`
-(required for the layer-shell surface on KDE Wayland), plus two flags that keep the
+`tauri:build` script sets `GDK_BACKEND=wayland` (required for the layer-shell surface
+on KDE Wayland; WebKit's DMABUF renderer stays on, see plan 0003 T8), plus two flags that keep the
 AppImage step from failing: `APPIMAGE_EXTRACT_AND_RUN=1` (bundle without FUSE, e.g. in a
 container/CI) and `NO_STRIP=1` (skip linuxdeploy's strip pass — it errors on the bundled
 WebKit/GStreamer libs on this stack; yields a larger but reliably-built AppImage). The
@@ -92,7 +92,7 @@ and the autostart entry brings the warm instance up. To try it the same session 
 relogging, start the warm instance by hand:
 
 ```fish
-env GDK_BACKEND=wayland WEBKIT_DISABLE_DMABUF_RENDERER=1 ~/.local/bin/poe2-overlay &
+env GDK_BACKEND=wayland ~/.local/bin/poe2-overlay &
 ```
 
 (but the shortcuts still need the relogin to register).
