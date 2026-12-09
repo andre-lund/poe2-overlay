@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PoE2 Overlay Design Deck</title>
+<meta name="claude:search" content="A design deck for a Path of Exile 2 price-check overlay. It shows today's overlay as a live prototype next to the chosen redesign (a tool rail with a price axis) and two earlier directions, over a stand-in game scene. Pick a hotkey trigger and a direction, toggle filters, and read the page notes and open questions for each design round.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@400;700&family=Alegreya+SC:wght@400;700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style id="today-css" media="not all">
+/* PoE2 in-game look: the panel borrows the item-tooltip vocabulary the player already
+   parses hundreds of times per session — black glass, bronze/gold chrome, Fontin serif
+   (the game's own typeface; falls back to system serifs when not installed), rarity
+   colors on the item name. See PRODUCT.md / DESIGN.md. */
+
+/* The backdrop is click-through; only the card itself captures input. The layer-shell
+   surface is a bounded centred rectangle (ADR-0003), so clicks outside it reach the
+   game regardless. */
+.overlay-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+
+  /* Theme tokens (PoE2 tooltip palette; sRGB canon from the game UI, not composed). */
+  --bg: #0c0a07;
+  --bg-raised: #171207;
+  --edge: #574a2c;
+  --edge-dim: #3d331e;
+  --edge-hi: #8a7444;
+  --ink: #d6cbb2;
+  --ink-dim: #9a8d70;
+  --gold: #c8aa6d;
+  --gold-bright: #e8d5a0;
+  --serif: Fontin, "Palatino Linotype", Palatino, Georgia, serif;
+  --smallcaps: "Fontin SmallCaps", Fontin, Palatino, Georgia, serif;
+}
+
+/* Constant-size card filling the surface with internal scroll. A constant painted
+   region avoids the WebKitGTK transparent-repaint ghost stacking from T3 (ADR-0003).
+   Solid near-black: an 8%-transparent panel let the bright game scene bleed through
+   and wash out the text (T3 lesson) — readability over glass. */
+.card {
+  position: absolute;
+  inset: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  overflow-y: auto;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #141008 0%, var(--bg) 90px);
+  border: 1px solid var(--edge);
+  /* Bronze double-edge: a black outer line + a faint gilt inner bevel, the tooltip
+     frame idiom — plus the drop shadow lifting the panel off the game scene. */
+  box-shadow:
+    0 0 0 1px #000,
+    inset 0 0 0 1px rgba(232, 213, 160, 0.09),
+    0 10px 32px rgba(0, 0, 0, 0.8);
+  color: var(--ink);
+  font: 400 15px/1.45 var(--serif);
+  pointer-events: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge-dim) transparent;
+}
+
+.card::-webkit-scrollbar {
+  width: 8px;
+}
+.card::-webkit-scrollbar-thumb {
+  background: var(--edge-dim);
+  border-radius: 4px;
+}
+.card::-webkit-scrollbar-thumb:hover {
+  background: var(--edge);
+}
+.card::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.close {
+  position: absolute;
+  top: 9px;
+  right: 11px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: var(--bg-raised);
+  color: var(--gold);
+  font-size: 14px;
+  line-height: 24px;
+  cursor: pointer;
+}
+
+.close:hover {
+  border-color: var(--edge-hi);
+  color: var(--gold-bright);
+}
+
+/* Empty state: teach the three hotkeys instead of a bare one-liner. */
+.hint {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hint-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--ink-dim);
+  font-size: 13.5px;
+}
+
+.hint-row kbd {
+  flex: none;
+  padding: 1px 7px 2px;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: var(--bg-raised);
+  color: var(--ink);
+  font: 400 12px/1.5 var(--serif);
+  white-space: nowrap;
+}
+
+/* Tooltip header plate: the full-bleed darker band PoE2 draws the item name on,
+   closed by a gilt separator with a center ornament. Bleeds into the card padding
+   (negative margins) so it reads as part of the frame, not a floating heading. */
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: -14px -16px 0;
+  padding: 12px 34px 0;
+  border-radius: 2px 2px 0 0;
+  background: linear-gradient(180deg, #221a10, #14100a 88%);
+}
+
+.head::after {
+  content: "";
+  height: 8px;
+  margin: 3px -18px 0;
+  padding-bottom: 9px;
+  background:
+    radial-gradient(circle, var(--gold) 1.5px, rgba(200, 170, 109, 0) 2.5px) center top 4px /
+      9px 9px no-repeat,
+    linear-gradient(90deg, transparent, rgba(200, 170, 109, 0.5), transparent) center top 8px /
+      100% 1px no-repeat;
+}
+
+.name {
+  font: 400 19px/1.25 var(--smallcaps);
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--gold-bright);
+}
+
+/* Second header line: the base type under a rare/unique name, PoE2's two-line stack. */
+.name-base {
+  margin-top: 1px;
+  font-size: 15px;
+  opacity: 0.9;
+}
+
+/* A weapon's total DPS under the name, in the tooltip's property parchment. */
+.name-dps {
+  font-size: 13.5px;
+  text-align: center;
+  color: var(--ink);
+}
+
+/* PoE2 rarity colors on the item name (from the echoed rarity base-property). */
+.name.r-normal {
+  color: #c8c8c8;
+}
+.name.r-magic {
+  color: #8888ff;
+}
+.name.r-rare {
+  color: #ffff77;
+}
+.name.r-unique {
+  color: #af6025;
+}
+.name.r-currency {
+  color: #aa9e82;
+}
+
+/* Labeled league control — a bare <select> read as plain text; the caption makes it
+   obviously a picker. */
+.league-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-self: center;
+  max-width: 100%;
+}
+
+.field-label {
+  font: 400 11px/1.4 var(--smallcaps);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+/* WebKitGTK renders a native <select>'s value text in the GTK theme colour (dark,
+   near-invisible on this panel) and ignores `color` — `appearance: none` is what makes
+   it honour our CSS. The caret is drawn on the wrapper (a rotated border square) so it
+   never depends on the native widget's own arrow. */
+.select-wrap {
+  position: relative;
+  max-width: 100%;
+}
+
+.select-wrap::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 13px;
+  width: 7px;
+  height: 7px;
+  margin-top: -6px;
+  border-right: 2px solid var(--gold);
+  border-bottom: 2px solid var(--gold);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.league {
+  appearance: none;
+  -webkit-appearance: none;
+  max-width: 100%;
+  padding: 6px 32px 7px 11px;
+  border-radius: 3px;
+  border: 1px solid var(--edge);
+  background: var(--bg-raised);
+  color: var(--ink);
+  font: 400 14px/1.4 var(--serif);
+}
+
+.league:disabled {
+  opacity: 0.7;
+}
+
+.league option {
+  background: var(--bg-raised);
+  color: var(--ink);
+}
+
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 0;
+  border-top: 1px solid rgba(200, 170, 109, 0.14);
+  border-bottom: 1px solid rgba(200, 170, 109, 0.14);
+}
+
+/* Heading so the checkboxes' purpose is self-evident. */
+.filters-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 3px;
+}
+
+.filters-title {
+  font: 400 12.5px/1.4 var(--smallcaps);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.filters-hint {
+  font-size: 12.5px;
+  color: var(--ink-dim);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.row input[type="checkbox"] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--edge-hi);
+}
+
+/* Field name on a base-property row ("Class", "Base type", …) so a ticked box is
+   self-explanatory; fixed width keeps the values aligned in a column. */
+.fkind {
+  flex: none;
+  width: 78px;
+  font: 400 11px/1.4 var(--smallcaps);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.ftext {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+/* Stat lines in the game's magic-mod blue (lightened for 13-15px contrast on the
+   near-black panel) — base properties stay parchment, mirroring the real tooltip. */
+.stat .ftext {
+  color: #a8a8f8;
+}
+
+.row .num {
+  flex: none;
+  width: 54px;
+  padding: 3px 5px;
+  border-radius: 3px;
+  border: 1px solid var(--edge-dim);
+  background: var(--bg-raised);
+  color: var(--ink);
+  font: 400 13px/1.4 var(--serif);
+  text-align: center;
+}
+
+.row .num:focus {
+  outline: none;
+  border-color: var(--edge-hi);
+}
+
+.row .num::placeholder {
+  color: var(--ink-dim);
+}
+
+.row .num:disabled {
+  opacity: 0.4;
+}
+
+/* Bronze action button — the PoE panel-button idiom, not a flat accent fill. */
+.requery {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 6px 18px 7px;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: linear-gradient(180deg, #3a2f1a, #241c0f);
+  box-shadow: inset 0 1px 0 rgba(232, 213, 160, 0.14);
+  color: var(--gold-bright);
+  font: 400 14px/1.4 var(--smallcaps);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.requery:hover:not(:disabled) {
+  border-color: var(--edge-hi);
+  color: #f4e7c3;
+  box-shadow:
+    inset 0 1px 0 rgba(232, 213, 160, 0.14),
+    0 0 8px rgba(200, 170, 109, 0.25);
+}
+
+.requery:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.status {
+  color: var(--ink-dim);
+}
+
+.status.err {
+  color: #ff8f7d;
+}
+
+/* Loading pulse: motion conveys the in-flight state, nothing else. */
+.status.searching {
+  animation: pulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status.searching {
+    animation: none;
+  }
+}
+
+/* --- category price sheet (T9) --- */
+.sheet-league {
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+/* Currency sheet: the reference rates, in the price column's gold so they read as prices. */
+.sheet-rates {
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--gold-bright);
+}
+
+.sheet-toggle {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--gold);
+  font: 400 12px/1.4 var(--serif);
+  cursor: pointer;
+}
+
+.sheet-toggle:hover {
+  color: var(--gold-bright);
+}
+
+.sheet-groups {
+  display: flex;
+  gap: 3px;
+  border-bottom: 1px solid rgba(200, 170, 109, 0.14);
+}
+
+.sheet-group {
+  padding: 4px 12px 6px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--ink-dim);
+  font: 400 13px/1.4 var(--smallcaps);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.sheet-group:hover:not(:disabled) {
+  color: var(--ink);
+}
+
+.sheet-group.active {
+  color: var(--gold-bright);
+  border-bottom-color: var(--gold);
+}
+
+.sheet-group:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.sheet-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.sheet-cat {
+  padding: 3px 10px 4px;
+  border: 1px solid var(--edge-dim);
+  border-radius: 3px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 12.5px/1.4 var(--serif);
+  cursor: pointer;
+}
+
+.sheet-cat:hover:not(:disabled) {
+  border-color: var(--edge);
+  color: var(--gold-bright);
+}
+
+.sheet-cat.active {
+  background: linear-gradient(180deg, #3a2f1a, #241c0f);
+  border-color: var(--edge-hi);
+  color: var(--gold-bright);
+}
+
+.sheet-cat:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.sheet-filter {
+  padding: 6px 11px 7px;
+  border-radius: 3px;
+  border: 1px solid var(--edge-dim);
+  background: var(--bg-raised);
+  color: var(--ink);
+  font: 400 14px/1.4 var(--serif);
+}
+
+.sheet-filter:focus {
+  outline: none;
+  border-color: var(--edge-hi);
+}
+
+.sheet-filter::placeholder {
+  color: var(--ink-dim);
+}
+
+.sheet-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.spread {
+  font-size: 12.5px;
+  color: var(--gold);
+}
+
+.spread.stale {
+  opacity: 0.45;
+}
+
+.listings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Dim listings while a requery is in flight so the shown prices read as stale. */
+.listings.stale {
+  opacity: 0.45;
+}
+
+.listing {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(200, 170, 109, 0.12);
+}
+
+.price {
+  font: 700 14px/1.4 var(--serif);
+  color: var(--gold-bright);
+}
+
+/* The verdict the user came for: the cheapest listing reads first, slightly louder. */
+.listing:first-child .price {
+  font-size: 16px;
+  color: #f4e7c3;
+}
+
+.age {
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+.status.safe {
+  color: #8fe3a0;
+}
+
+/* --- waystone danger panel (T7) --- */
+/* Severity as colored text on a dark plate (the game's map-mod idiom), not a filled
+   candy pill; the label text carries the meaning, color reinforces it. */
+.level {
+  align-self: center;
+  padding: 2px 12px 3px;
+  border: 1px solid;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.3);
+  font: 400 12px/1.5 var(--smallcaps);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.level.safe {
+  color: #8fe3a0;
+  border-color: rgba(143, 227, 160, 0.5);
+}
+.level.caution {
+  color: #e8c98a;
+  border-color: rgba(232, 201, 138, 0.5);
+}
+.level.dangerous {
+  color: #ff9d5c;
+  border-color: rgba(255, 157, 92, 0.5);
+}
+.level.deadly {
+  color: #ff6b6b;
+  border-color: rgba(255, 107, 107, 0.55);
+}
+
+.flags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.flag {
+  display: flex;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(200, 170, 109, 0.12);
+}
+
+.flag .dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+}
+.flag.caution .dot {
+  background: #e8c98a;
+}
+.flag.dangerous .dot {
+  background: #ff9d5c;
+}
+.flag.deadly .dot {
+  background: #ff6b6b;
+}
+
+.fbody {
+  min-width: 0;
+}
+
+.flabel {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.fwhy {
+  font-size: 12.5px;
+  color: var(--ink-dim);
+}
+
+.fmod {
+  margin-top: 2px;
+  font-style: italic;
+  font-size: 12px;
+  color: #8888ff;
+}
+
+/* --- regex cheat-sheet (T8) --- */
+.rcat {
+  margin-bottom: 8px;
+}
+
+.rcat-name {
+  margin: 6px 0 3px;
+  font: 400 11.5px/1.4 var(--smallcaps);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.rrow {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: rgba(200, 170, 109, 0.05);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  margin-bottom: 3px;
+}
+
+.rrow:hover {
+  border-color: var(--edge-dim);
+  background: rgba(200, 170, 109, 0.1);
+}
+
+.rlabel {
+  color: var(--ink);
+}
+
+.rregex {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 400 12px/1.4 "JetBrains Mono", ui-monospace, monospace;
+  color: var(--gold);
+}
+
+.rnote {
+  flex-basis: 100%;
+  font-size: 11.5px;
+  color: var(--ink-dim);
+}
+
+.rcopied {
+  position: absolute;
+  top: 5px;
+  right: 8px;
+  font-size: 11.5px;
+  color: #8fe3a0;
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+
+.rcopied.show {
+  opacity: 1;
+}
+
+.rfooter {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--ink-dim);
+}
+</style>
+<style>
+/* Layout: a review bar over one stage. Left: the hotkey triggers. Centre: a stand-in game scene with
+   the overlay prototype at real pixel size. Right: the notes drawer. The deck commits to one dark
+   theme because the overlay is only ever seen over a dark game. */
+:root{
+  --d-bg:#100f0d;--d-surface:#191714;--d-raise:#221f1a;--d-line:#322d25;
+  --d-fg:#ebe6dc;--d-fg2:#b9b1a2;--d-fg3:#8f8778;--d-accent:#d9b25a;--d-on:#1a1408;
+  --d-sans:Geist,"Hanken Grotesk",system-ui,sans-serif;--d-mono:"Geist Mono",ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--d-bg);color:var(--d-fg);font:400 14px/1.5 var(--d-sans);display:flex;flex-direction:column}
+::selection{background:#6b5522;color:#fff}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--d-accent);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 16px;background:var(--d-surface);border-bottom:1px solid var(--d-line)}
+.bar h1{margin:0;font:600 15px/1.2 var(--d-sans)}
+.tag{padding:2px 9px;border:1px solid var(--d-line);border-radius:99px;color:var(--d-fg2);font-size:12.5px}
+.seg{display:flex;border:1px solid var(--d-line);border-radius:7px;overflow:hidden}
+.seg button{padding:5px 12px;border:0;background:none;color:var(--d-fg2);cursor:pointer;font-weight:500}
+.seg button+button{border-left:1px solid var(--d-line)}
+.seg button:hover{color:var(--d-fg)}
+.seg button[aria-pressed=true]{background:var(--d-accent);color:var(--d-on)}
+.grow{flex:1}
+.pbtn{padding:5px 11px;border:1px solid var(--d-line);border-radius:7px;background:none;color:var(--d-fg2);cursor:pointer}
+.pbtn:hover{color:var(--d-fg);border-color:#4a4336}
+.pbtn[aria-pressed=true]{color:var(--d-accent);border-color:var(--d-accent)}
+.work{flex:1;min-height:0;display:flex}
+.trig{flex:none;width:232px;padding:14px 12px;border-right:1px solid var(--d-line);background:var(--d-surface);overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.trig h2,.drawer h2{margin:0 0 4px;font:600 13px/1.3 var(--d-sans);color:var(--d-fg2)}
+.trig button{display:flex;flex-direction:column;gap:1px;padding:8px 10px;border:1px solid transparent;border-radius:7px;background:none;text-align:left;cursor:pointer}
+.trig button:hover{background:var(--d-raise)}
+.trig button[aria-pressed=true]{background:var(--d-raise);border-color:var(--d-line)}
+.trig kbd{font:500 11.5px/1.4 var(--d-mono);color:var(--d-accent)}
+.trig span{color:var(--d-fg)}
+.trig p{margin:10px 2px 0;font-size:12.5px;color:var(--d-fg3)}
+.stage{flex:1;min-width:0;position:relative;overflow:auto;background:#050608}
+.scene{position:absolute;inset:0;min-width:860px;min-height:760px}
+.scene.dark{background:
+  radial-gradient(38% 30% at 22% 68%,rgba(214,120,40,.38),transparent 70%),
+  radial-gradient(22% 18% at 74% 26%,rgba(60,130,150,.28),transparent 70%),
+  radial-gradient(60% 50% at 55% 55%,#1c2a2a,transparent 75%),
+  repeating-linear-gradient(115deg,rgba(255,255,255,.018) 0 2px,transparent 2px 23px),
+  linear-gradient(160deg,#0a1114,#12100c 60%,#07080a)}
+.scene.bright{background:
+  radial-gradient(26% 24% at 48% 46%,rgba(255,250,225,.95),rgba(255,190,80,.75) 45%,transparent 72%),
+  radial-gradient(34% 30% at 70% 62%,rgba(120,200,255,.8),transparent 70%),
+  radial-gradient(30% 34% at 24% 36%,rgba(255,90,40,.7),transparent 72%),
+  repeating-linear-gradient(60deg,rgba(255,255,255,.05) 0 3px,transparent 3px 19px),
+  linear-gradient(160deg,#5a4630,#7a5a34 55%,#39403f)}
+.scenelabel{position:absolute;left:12px;bottom:10px;padding:2px 8px;border-radius:5px;background:rgba(0,0,0,.6);color:var(--d-fg2);font-size:12px}
+.mount{position:absolute}
+.mount.centre{left:50%;top:50%;transform:translate(-50%,-50%)}
+.mount.right{right:36px;top:50%;transform:translateY(-50%)}
+.mount.bottom{left:50%;bottom:64px;transform:translateX(-50%)}
+.hidden-note{padding:8px 14px;border-radius:7px;background:rgba(0,0,0,.7);color:var(--d-fg2)}
+.stagetop{position:absolute;left:12px;top:10px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
+.stagetop>*{pointer-events:auto}
+.size{padding:2px 8px;border-radius:5px;background:rgba(0,0,0,.6);color:var(--d-fg2);font:400 12px/1.5 var(--d-mono)}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chips button{padding:2px 9px;border:1px solid rgba(255,255,255,.16);border-radius:99px;background:rgba(0,0,0,.6);color:var(--d-fg2);font-size:12px;cursor:pointer}
+.chips button[aria-pressed=true]{border-color:var(--d-accent);color:var(--d-accent)}
+.drawer{flex:none;width:372px;border-left:1px solid var(--d-line);background:var(--d-surface);overflow-y:auto;padding:16px 18px 28px}
+.drawer h3{margin:0 0 2px;font:600 17px/1.3 var(--d-sans);text-wrap:balance}
+.drawer .sub{margin:0 0 14px;color:var(--d-fg3);font-size:13px}
+.box{margin-top:14px;padding-top:12px;border-top:1px solid var(--d-line)}
+.box h4{margin:0 0 6px;font:600 13px/1.3 var(--d-sans);color:var(--d-fg2)}
+.box ul,.box ol{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;color:var(--d-fg)}
+.box p{margin:0 0 6px}
+.box blockquote{margin:0;padding:8px 12px;border:1px solid var(--d-line);border-radius:7px;color:var(--d-fg2);font-style:italic}
+.rec{display:block;margin-top:2px;color:var(--d-accent)}
+.qid{font:500 12px/1 var(--d-mono);color:var(--d-fg3);margin-right:4px}
+table.fm{width:100%;border-collapse:collapse;font-size:12.5px}
+table.fm th,table.fm td{padding:6px 6px 6px 0;border-bottom:1px solid var(--d-line);text-align:left;vertical-align:top}
+table.fm th{color:var(--d-fg3);font-weight:500}
+.fmwrap{overflow-x:auto}
+@media (max-width:1180px){.work{flex-direction:column;overflow-y:auto}.trig{width:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--d-line)}.trig h2,.trig p{flex-basis:100%}.stage{flex:none;height:780px}.drawer{width:auto;border-left:0;border-top:1px solid var(--d-line)}}
+
+/* ---------- The kit: the three new directions share one material vocabulary ---------- */
+.k{--bg:#0c0a07;--bg2:#120e08;--raised:#1b150b;--edge:#5d4f2e;--edge-dim:#3d331e;--edge-hi:#9a8350;
+  --ink:#dcd2ba;--ink-dim:#a39676;--gold:#c8aa6d;--gold-hi:#ecd9a4;--mod:#a8a8f8;
+  --safe:#8fe3a0;--caution:#e8c98a;--dangerous:#ff9d5c;--deadly:#ff7a7a;
+  --serif:Fontin,Alegreya,"Palatino Linotype",Palatino,Georgia,serif;
+  --sc:"Fontin SmallCaps","Alegreya SC",Fontin,Palatino,Georgia,serif;
+  font:400 15px/1.4 var(--serif);color:var(--ink);font-variant-numeric:lining-nums tabular-nums}
+.k ::selection{background:#5d4f2e;color:#fff}
+.k :focus-visible{outline:1px solid var(--gold-hi);outline-offset:1px}
+.k button{font:inherit;color:inherit;cursor:pointer}
+.k-frame{position:relative;display:flex;border:1px solid var(--edge);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .8 0 0 0 0 .7 0 0 0 0 .45 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),var(--bg);
+  box-shadow:0 0 0 1px #000,inset 0 0 0 1px rgba(236,217,164,.08),0 14px 36px rgba(0,0,0,.78)}
+.k-frame::after{content:"";position:absolute;inset:3px;pointer-events:none;--c:linear-gradient(var(--edge-hi),var(--edge-hi));
+  background:var(--c) left top/14px 1px,var(--c) left top/1px 14px,var(--c) right top/14px 1px,var(--c) right top/1px 14px,
+   var(--c) left bottom/14px 1px,var(--c) left bottom/1px 14px,var(--c) right bottom/14px 1px,var(--c) right bottom/1px 14px;background-repeat:no-repeat}
+.k-scroll{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--edge-dim) transparent}
+.k-body{display:flex;flex-direction:column;gap:10px;padding:12px 16px 14px}
+/* Header plate: tinted by rarity (or by danger level on a waystone), as the game tints its tooltips. */
+.k-plate{padding:11px 44px 0;text-align:center;background:linear-gradient(180deg,#2a2112,#15110a 90%)}
+.k-plate[data-r=rare]{background:linear-gradient(180deg,#3d3711,#17140a 90%)}
+.k-plate[data-r=unique]{background:linear-gradient(180deg,#43240f,#1a1009 90%)}
+.k-plate[data-r=magic]{background:linear-gradient(180deg,#1f2350,#0e1022 90%)}
+.k-plate[data-r=deadly]{background:linear-gradient(180deg,#4a1414,#1a0b0a 90%)}
+.k-plate[data-r=dangerous]{background:linear-gradient(180deg,#4a2a10,#1a1009 90%)}
+.k-plate[data-r=caution]{background:linear-gradient(180deg,#3f3413,#17130a 90%)}
+.k-plate[data-r=safe]{background:linear-gradient(180deg,#143a22,#0a160e 90%)}
+.k-name{font:400 20px/1.2 var(--sc);letter-spacing:.02em;color:var(--gold-hi);text-wrap:balance}
+.k-plate[data-r=rare] .k-name{color:#ffff77}
+.k-plate[data-r=unique] .k-name{color:#e08040}
+.k-plate[data-r=magic] .k-name{color:#9a9aff}
+.k-base{font-size:15px;opacity:.9}
+.k-rule{position:relative;height:17px;margin:0 -28px}
+.k-rule::before{content:"";position:absolute;left:0;right:0;top:8px;height:1px;background:linear-gradient(90deg,transparent,rgba(200,170,109,.6),transparent)}
+.k-rule::after{content:"";position:absolute;left:50%;top:5px;width:7px;height:7px;margin-left:-4px;background:var(--bg);border:1px solid var(--gold);transform:rotate(45deg)}
+/* Verdict: the answer, in the plate, before anything else. */
+.k-verdict{display:flex;justify-content:center;align-items:baseline;gap:10px;padding:2px 0 0;font:700 30px/1.1 var(--serif);color:#f6ebca}
+.k-verdict .k-p b{font-size:17px}
+.k-was{font:400 14px/1 var(--serif);color:var(--ink-dim);text-decoration:line-through}
+.k-vsub{font-size:13px;color:var(--ink-dim)}
+.k-stale{font-size:13px;color:var(--caution)}
+.k-p{white-space:nowrap}
+.k-p b{font:400 .8em/1 var(--sc);letter-spacing:.03em;margin-left:2px;color:var(--gold)}
+.coin{display:inline-block;width:.62em;height:.62em;margin-left:.22em;border-radius:50%;vertical-align:.02em;box-shadow:0 0 0 1px rgba(0,0,0,.7)}
+.coin.ex{background:radial-gradient(circle at 35% 30%,#fff3c4,#c99a2e 55%,#6e4c0f)}
+.coin.div{background:radial-gradient(circle at 35% 30%,#fff,#d8d2c0 50%,#7c745f)}
+.coin.c{background:radial-gradient(circle at 35% 30%,#f3e08a,#8f8a2c 55%,#3f3d12)}
+.k-dim{opacity:.45}
+/* Item lines: the tooltip's own lines, each a checkbox row. Properties parchment, mods blue. */
+.k-lines{display:flex;flex-direction:column}
+.k-line{display:flex;align-items:center;gap:9px;min-height:27px;padding:1px 0;cursor:pointer}
+.k-line.off{color:var(--ink-dim)}
+.k-line.off .k-t{opacity:.6}
+.k-line input[type=checkbox]{appearance:none;flex:none;width:15px;height:15px;margin:0;border:1px solid var(--edge);background:var(--raised);cursor:pointer}
+.k-line input[type=checkbox]:checked{border-color:var(--edge-hi);background:var(--raised) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15'%3E%3Cpath d='M3 8l3 3 6-7' fill='none' stroke='%23ecd9a4' stroke-width='1.8'/%3E%3C/svg%3E")}
+.k-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.k-line.mod .k-t{color:var(--mod)}
+.k-kind{flex:none;width:74px;font:400 11.5px/1.3 var(--sc);letter-spacing:.05em;text-transform:uppercase;color:var(--ink-dim)}
+.k-min{flex:none;display:flex;align-items:center;gap:4px;color:var(--ink-dim);font-size:12.5px}
+.k-min input{width:46px;padding:2px 4px;border:1px solid var(--edge-dim);background:var(--raised);color:var(--ink);font:400 13px/1.4 var(--serif);text-align:center;caret-color:var(--gold-hi)}
+.k-min input:focus{outline:none;border-color:var(--edge-hi)}
+.k-min input:disabled{opacity:.4}
+.k-sep{height:1px;margin:5px 0;background:linear-gradient(90deg,transparent,rgba(200,170,109,.35),transparent)}
+.k-btn{align-self:flex-start;padding:5px 16px 6px;border:1px solid var(--edge);background:linear-gradient(180deg,#3a2f1a,#241c0f);box-shadow:inset 0 1px 0 rgba(236,217,164,.14);color:var(--gold-hi);font:400 14px/1.4 var(--sc);letter-spacing:.04em;transition:border-color .15s,color .15s}
+.k-btn:hover:not(:disabled){border-color:var(--edge-hi);color:#f6ebca}
+.k-btn:disabled{opacity:.55;cursor:default}
+.k-btn.quiet{background:none;box-shadow:none;border-color:var(--edge-dim);color:var(--gold);font-size:13px;padding:3px 10px 4px}
+.k-sum{display:flex;gap:10px;align-items:flex-start}
+.k-sum p{flex:1;margin:0;font-size:13.5px;color:var(--ink-dim)}
+.k-sum p b{font-weight:400;color:var(--ink)}
+.k-sum p b.m{color:var(--mod)}
+.k-h{margin:0;font:400 12.5px/1.4 var(--sc);letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.k-list{list-style:none;margin:0;padding:0}
+.k-list li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:4px 0;border-bottom:1px solid rgba(200,170,109,.12)}
+.k-list .k-p{font-weight:700;color:var(--gold-hi)}
+.k-list .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.k-list .age{font-size:12.5px;color:var(--ink-dim)}
+.k-list li.st .k-p,.k-list li.st .age{color:var(--caution);font-weight:400}
+.k-msg{color:var(--ink-dim)}
+.k-msg.err{color:#ff9a8a}
+.k-msg.pulse{animation:kp 1.2s ease-in-out infinite alternate}
+@keyframes kp{to{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.k-msg.pulse{animation:none}}
+.k-select{position:relative;display:inline-block}
+.k-select select{appearance:none;padding:2px 22px 3px 8px;border:1px solid var(--edge-dim);background:var(--raised);color:var(--ink);font:400 13px/1.4 var(--serif)}
+.k-select::after{content:"";position:absolute;right:8px;top:50%;width:5px;height:5px;margin-top:-5px;border-right:1.5px solid var(--gold);border-bottom:1.5px solid var(--gold);transform:rotate(45deg);pointer-events:none}
+.k-x{position:absolute;z-index:2;top:8px;right:9px;width:26px;height:26px;padding:0;border:1px solid var(--edge);background:var(--raised);color:var(--gold)}
+.k-x:hover{border-color:var(--edge-hi);color:var(--gold-hi)}
+.k svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.k-x svg.ic{width:12px;height:12px;display:block;margin:auto}
+/* Tool navigation: a rail (direction Rail) or a tab strip (Ladder, Ledger). */
+.k-rail{flex:none;width:58px;display:flex;flex-direction:column;padding:6px 0;background:#0a0805;border-right:1px solid var(--edge-dim)}
+.k-rail button{display:flex;flex-direction:column;align-items:center;gap:2px;margin:1px 5px;padding:7px 0 5px;border:1px solid transparent;background:none;color:var(--ink-dim);font:400 11px/1.2 var(--sc);letter-spacing:.05em}
+.k-rail button:hover{color:var(--ink)}
+.k-rail button[aria-selected=true]{border-color:var(--edge);background:linear-gradient(180deg,#3a2f1a,#1d160c);color:var(--gold-hi)}
+.k-rail .sp{flex:1}
+.k-tabs{display:flex;gap:2px;padding:0 10px;border-bottom:1px solid var(--edge-dim);background:#0a0805}
+.k-tabs.foot{border-bottom:0;border-top:1px solid var(--edge-dim)}
+.k-tabs button{padding:6px 13px 7px;border:0;border-bottom:2px solid transparent;background:none;color:var(--ink-dim);font:400 13px/1.4 var(--sc);letter-spacing:.06em;text-transform:uppercase}
+.k-tabs.foot button{border-bottom:0;border-top:2px solid transparent}
+.k-tabs button:hover{color:var(--ink)}
+.k-tabs button[aria-selected=true]{color:var(--gold-hi);border-color:var(--gold)}
+.k-status{flex:none;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:5px 14px 6px;border-top:1px solid var(--edge-dim);background:#0a0805;font-size:12.5px;color:var(--ink-dim)}
+.k-status .k-p{color:var(--gold-hi)}
+.k-col{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+/* Sheet */
+.k-rates{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--edge-dim);background:var(--bg2)}
+.k-rates div{padding:6px 4px 7px;text-align:center;font-size:13px;color:var(--ink-dim)}
+.k-rates div+div{border-left:1px solid var(--edge-dim)}
+.k-rates strong{display:block;font:700 17px/1.2 var(--serif);color:var(--gold-hi)}
+.k-chips{display:flex;flex-wrap:wrap;gap:4px}
+.k-chips button{padding:2px 9px 3px;border:1px solid var(--edge-dim);background:var(--bg);font-size:12.5px}
+.k-chips button:hover{border-color:var(--edge)}
+.k-chips button[aria-pressed=true]{border-color:var(--edge-hi);background:linear-gradient(180deg,#3a2f1a,#241c0f);color:var(--gold-hi)}
+.k-groups{display:flex;gap:2px;border-bottom:1px solid rgba(200,170,109,.14)}
+.k-groups button{padding:3px 11px 5px;border:0;border-bottom:2px solid transparent;background:none;color:var(--ink-dim);font:400 12.5px/1.4 var(--sc);letter-spacing:.05em;text-transform:uppercase}
+.k-groups button[aria-pressed=true]{color:var(--gold-hi);border-color:var(--gold)}
+.k-find{padding:5px 10px 6px;border:1px solid var(--edge-dim);background:var(--raised);color:var(--ink);font:400 14px/1.4 var(--serif);caret-color:var(--gold-hi)}
+.k-find:focus{outline:none;border-color:var(--edge-hi)}
+.k-find::placeholder{color:var(--ink-dim)}
+.k-bar{flex:none;width:90px;height:5px;background:rgba(200,170,109,.1)}
+.k-bar i{display:block;height:100%;background:var(--gold)}
+.k-nav{flex:none;width:176px;padding:8px 0;border-right:1px solid var(--edge-dim)}
+.k-nav h5{margin:8px 14px 2px;font:400 11.5px/1.4 var(--sc);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-dim)}
+.k-nav button{display:block;width:100%;padding:2px 14px 3px;border:0;background:none;text-align:left;font-size:13.5px}
+.k-nav button:hover{color:var(--gold-hi)}
+.k-nav button[aria-pressed=true]{background:linear-gradient(90deg,#3a2f1a,transparent);color:var(--gold-hi)}
+/* Waystone */
+.k-level{font:700 30px/1.1 var(--serif);text-transform:capitalize}
+.sev-safe{color:var(--safe)}.sev-caution{color:var(--caution)}.sev-dangerous{color:var(--dangerous)}.sev-deadly{color:var(--deadly)}
+.k-flags{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.k-flags li{display:grid;grid-template-columns:86px 1fr;gap:2px 10px;padding:7px 0;border-bottom:1px solid rgba(200,170,109,.12)}
+.k-sev{align-self:start;padding:1px 0 2px;border:1px solid;text-align:center;font:400 11.5px/1.5 var(--sc);letter-spacing:.08em;text-transform:uppercase;background:rgba(0,0,0,.3)}
+.k-flags b{font-weight:700}
+.k-flags .why{font-size:13px;color:var(--ink-dim)}
+.k-flags .mod{font-size:13px;font-style:italic;color:var(--mod)}
+.k-scale{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+.k-scale div{padding:3px 0 4px;border:1px solid var(--edge-dim);text-align:center;font:400 11.5px/1.4 var(--sc);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-dim);opacity:.55}
+.k-scale div.on{opacity:1;border-color:currentColor;background:rgba(0,0,0,.35)}
+.k-wline{display:flex;gap:8px;align-items:baseline;padding:3px 0;color:var(--mod);font-size:14px}
+.k-wline .k-sev{flex:none;width:80px}
+.k-wline.plain{padding-left:88px;opacity:.75}
+/* Regex and idle */
+.k-rx{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:5px 0;border-bottom:1px solid rgba(200,170,109,.12)}
+.k-rx code{font:400 12.5px/1.4 "JetBrains Mono",var(--d-mono);color:var(--gold)}
+.k-rx small{grid-column:1/-1;font-size:12px;color:var(--ink-dim)}
+.k-keys{display:flex;flex-direction:column;gap:8px}
+.k-keys div{display:flex;gap:10px;align-items:baseline;color:var(--ink-dim)}
+.k-keys kbd{flex:none;padding:1px 7px 2px;border:1px solid var(--edge);background:var(--raised);color:var(--ink);font:400 12.5px/1.5 var(--serif)}
+.k-note{font-size:12.5px;color:var(--ink-dim)}
+/* Ladder: every fetched listing is one mark on a price axis. */
+.k-plot{display:block;width:100%;height:auto}
+.k-plot text{font:400 12px var(--serif);fill:#a39676}
+.k-plot .vl{fill:#ecd9a4;font-weight:700;font-size:13px}
+.k-list.cols{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,auto);grid-auto-flow:column;gap:0 22px}
+.k-two{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
+/* Direction frames */
+.rail.k-frame{width:528px;height:640px}
+.ladder.k-frame{width:420px;height:620px;flex-direction:column}
+.ledger.k-frame{width:800px;height:520px;flex-direction:column}
+.ledger .k-line{min-height:25px}
+.ledger .panes{flex:1;min-height:0;display:flex}
+.ledger .left{flex:none;width:348px;border-right:1px solid var(--edge-dim)}
+.ledger .k-tabs{padding-right:44px;align-items:center}
+.ledger .k-tabs .k-status{margin-left:auto;border:0;background:none;padding:0}
+.ledger .k-x{top:4px;right:6px}
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>PoE2 Overlay Design Deck</h1>
+  <span class="tag" id="roundtag">R2 · Rail with the price axis · in review</span>
+  <div class="seg" id="dirs" role="group" aria-label="Direction"></div>
+  <span class="grow"></span>
+  <div class="seg" role="group" aria-label="Scene behind the overlay">
+    <button data-act="scene:dark">Dark scene</button><button data-act="scene:bright">Bright scene</button>
+  </div>
+  <button class="pbtn" data-act="drawer:notes">Page notes</button>
+  <button class="pbtn" data-act="drawer:rounds">Rounds</button>
+  <button class="pbtn" data-act="drawer:phil">Philosophy</button>
+  <button class="pbtn" data-act="drawer:fmap">Feature map</button>
+</header>
+<div class="work">
+  <nav class="trig" id="trig" aria-label="Hotkey triggers"></nav>
+  <main class="stage">
+    <div class="scene dark" id="scene"><span class="scenelabel">Stand-in scene, not game art</span></div>
+    <div class="stagetop"><span class="size" id="size"></span><div class="chips" id="chips"></div></div>
+    <div class="mount centre" id="mount"></div>
+  </main>
+  <aside class="drawer" id="drawer"></aside>
+</div>
+<script>
+/* ---------------- Example data. Prices are examples, except the Currency rates, recorded from poe.ninja Standard on 2026-12-09. ---------------- */
+const DIRS = [['today','Today'],['rail','Round 2: Rail'],['ladder','R1 Ladder'],['ledger','R1 Ledger']];
+const SCREENS = [
+  ['gear','Ctrl+Alt+D','on a rare item'],
+  ['stack','Ctrl+Alt+D','on a currency stack'],
+  ['way','Ctrl+Alt+D','on a waystone'],
+  ['sheet','Ctrl+Alt+F','price sheet'],
+  ['regex','Regex hotkey','regex cheat-sheet'],
+  ['idle','Nothing checked','idle card']];
+const ITEM0 = {
+  name:'Corruption Slippers', base:'Vaal Greaves', rarity:'rare',
+  props:[{kind:'Class',text:'Boots',on:true},{kind:'Rarity',text:'Rare',on:true},{kind:'Base type',text:'Vaal Greaves',on:false}],
+  ranges:[{text:'Armour: 312',short:'Armour',min:'280',on:false},{text:'Item Level: 81',short:'Item level',min:'',on:false},{text:'Quality: +20%',short:'Quality',min:'20',on:false}],
+  stats:[{text:'30% increased Movement Speed',short:'Movement Speed',min:'30',on:true},{text:'+142 to maximum Life',short:'Life',min:'128',on:true},
+    {text:'+38% to Fire Resistance',short:'Fire Res',min:'34',on:true},{text:'+41% to Cold Resistance',short:'Cold Res',min:'37',on:false},
+    {text:'+27% to Lightning Resistance',short:'Lightning Res',min:'24',on:false},{text:'+18 to Strength',short:'Strength',min:'16',on:false}]};
+const RESULTS = [
+  {total:143,ls:[[18,'6 days',144],[40,'3 hours',3],[40,'5 hours',5],[42,'1 hour',1],[45,'8 hours',8],[45,'1 day',24],[48,'2 hours',2],[50,'4 hours',4],[50,'1 day',24],[55,'2 days',48]]},
+  {total:31,ls:[[55,'2 hours',2],[60,'1 hour',1],[60,'9 hours',9],[65,'3 hours',3],[70,'1 day',24],[70,'5 hours',5],[75,'2 days',48],[80,'7 hours',7],[85,'1 day',24],[90,'4 days',96]]}];
+const RATE = {div:945.7, c:158.88};
+const GROUPS = [['General',['Runes','Currency','Fragments','Essences','Omens','Soul Cores','Abyss','Breach','Delirium','Idols']],['Gems',['Uncut Gems','Lineage Gems']],
+  ['Equipment',['Unique Weapons','Unique Armours','Unique Accessories','Unique Jewels','Unique Flasks']],['Atlas',['Precursor Tablets','Unique Tablets','Expedition']]];
+const SHEETS = {
+  Currency:[['Divine Orb',945.7],['Perfect Jeweller\'s Orb',310],['Orb of Annulment',189.14],['Chaos Orb',158.88],['Greater Jeweller\'s Orb',22],['Orb of Chance',6.5],['Vaal Orb',4.2],['Gemcutter\'s Prism',3.1],['Glassblower\'s Bauble',1.8],['Exalted Orb',1],['Artificer\'s Orb',0.9],['Lesser Jeweller\'s Orb',0.7],['Regal Orb',0.6],['Orb of Alchemy',0.25]],
+  Runes:[['Adept Rune',9.46],['Greater Iron Rune',3.2],['Greater Desert Rune',2.4],['Greater Storm Rune',2.1],['Greater Glacial Rune',1.9],['Greater Body Rune',1.2],['Greater Mind Rune',0.8],['Iron Rune',0.3],['Desert Rune',0.2],['Lesser Iron Rune',0.05]]};
+const WAY = {name:'Dread Core', base:'Waystone Tier 15', level:'deadly',
+  mods:[['Monsters deal 28% of Damage as Extra Chaos Damage','deadly','Extra Chaos damage','Monsters add Chaos to every hit. It bypasses Energy Shield and is hard to resist'],
+    ['Monsters have 260% increased Critical Hit Chance','dangerous','Monster crit chance','Monsters crit far more often, so damage comes in sudden spikes'],
+    ['Players gain 40% reduced Flask Charges','caution','Reduced flask charges','Less flask sustain through the map'],
+    ['32% increased Rarity of Items found in this Area'],['Area contains 2 additional packs of Undead']]};
+const REGEX = [['Defenses',[['Any resistance','resistance',''],['Maximum Life','maximum life',''],['Energy Shield','energy shield',''],['Life or ES (either)','maximum life|energy shield','']]],
+  ['Damage',[['Attack Speed','attack speed',''],['Critical (any)','critical',''],['Spell Damage','spell damage',''],['Physical Damage','physical damage','']]],
+  ['Rarity / quality',[['Rare items only','rarity:rare','verify the rarity: prefix on your patch'],['Normal (white) bases','rarity:normal','verify the rarity: prefix on your patch'],['Quality 20%','20% quality','']]],
+  ['Waystone / map',[['Avoid: Extra Chaos','extra chaos','deadly waystone mod, see the danger check'],['Waystone tier 15+','tier: 1[5-9]','verify the waystone tier line wording'],['Has Item Quantity','item quantity','']]]];
+const KEYS = [['Ctrl+Alt+D','price-check the hovered item'],['Ctrl+Alt+F','open the price sheet'],['Ctrl+Alt+X','hide the overlay']];
+
+/* ---------------- State ---------------- */
+const S = {wstate:'deadly',sstate:'rows',dir:'rail',screen:'gear',pstate:'result',scene:'dark',drawer:'notes',open:false,cat:'Currency',find:'',busy:false,was:null,res:0,
+  copied:'',catsOpen:true,league:'Standard',hidden:false,item:structuredClone(ITEM0)};
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num = v => v >= 100 ? String(Math.round(v*10)/10) : String(Math.round(v*100)/100);
+
+/* Verdict rule (drawn in all three directions): ignore listings under 60% of the median as stale or
+   mispriced, then give the range of the cheaper half of what is left. */
+function verdict(ls){
+  const med = ls[Math.floor(ls.length/2)][0];
+  const keep = ls.filter(l => l[0] >= med*0.6), stale = ls.filter(l => l[0] < med*0.6);
+  const head = keep.slice(0, Math.ceil(keep.length/2));
+  return {lo:head[0][0], hi:head[head.length-1][0], stale};
+}
+const range = v => v.lo === v.hi ? num(v.lo) : num(v.lo) + '–' + num(v.hi);
+const P = (txt, u) => `<span class="k-p">${txt}<i class="coin ${u}"></i><b>${u === 'c' ? 'c' : u}</b></span>`;
+const sheetPrice = (name, v) => name === 'Exalted Orb' ? P('1/' + Math.round(RATE.div), 'div') : P(num(v), 'ex');
+const oldPrice = (name, v) => name === 'Exalted Orb' ? '1/' + Math.round(RATE.div) + ' D' : num(v) + ' E';
+const activeSig = it => [...it.props, ...it.ranges, ...it.stats].map(x => x.on ? 1 : 0).join('');
+const SIG0 = activeSig(ITEM0);
+const ICON = {
+  price:'<svg class="ic" viewBox="0 0 20 20"><path d="M3 10.5V4h6.5l7.5 7.5-6 6z"/><circle cx="6.8" cy="7.8" r="1.2"/></svg>',
+  sheet:'<svg class="ic" viewBox="0 0 20 20"><path d="M4 3h12v14H4zM7 7h6M7 10h6M7 13h4"/></svg>',
+  way:'<svg class="ic" viewBox="0 0 20 20"><path d="M10 2.5l6 4v7l-6 4-6-4v-7zM10 7v4M10 13.5v.2"/></svg>',
+  regex:'<svg class="ic" viewBox="0 0 20 20"><path d="M12.5 4v7M9.5 5.7l6 3.6M15.5 5.7l-6 3.6"/><circle cx="5.5" cy="14.5" r="1.3"/></svg>',
+  x:'<svg class="ic" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8"/></svg>'};
+const TOOLS = [['price','Price'],['sheet','Sheet'],['way','Map'],['regex','Regex']];
+const toolOf = s => s === 'sheet' ? 'sheet' : s === 'way' ? 'way' : s === 'regex' ? 'regex' : 'price';
+
+/* ---------------- Today: the shipped markup and CSS, inside a shadow root so nothing leaks ---------------- */
+function todayHTML(){
+  const it = S.item, r = RESULTS[S.res], s = S.screen;
+  const close = '<button class="close" title="Hide (Ctrl+Alt+X)" data-act="hide">✕</button>';
+  let h = '';
+  if (s === 'regex') {
+    h = `<header class="head"><div class="name">Regex cheat-sheet</div></header>` + REGEX.map(([n, ps]) => `<div class="rcat"><div class="rcat-name">${n}</div>` +
+      ps.map(p => `<button class="rrow" data-act="copy:${esc(p[1])}"><span class="rlabel">${p[0]}</span><code class="rregex">${esc(p[1])}</code>${p[2] ? `<span class="rnote">${p[2]}</span>` : ''}<span class="rcopied ${S.copied === p[1] ? 'show' : ''}">✓ Copied</span></button>`).join('') + '</div>').join('') +
+      `<div class="rfooter">Click a pattern → paste (Ctrl+V) into the in-game Ctrl-F box · max 50 chars</div>`;
+  } else if (s === 'sheet') {
+    const g = GROUPS.find(g => g[1].includes(S.cat)), rows = sheetRows();
+    h = `<header class="head"><div class="name">${S.cat}</div><div class="sheet-league">${S.league} · poe.ninja · <button class="sheet-toggle" data-act="cats">${S.catsOpen ? '▾' : '▸'} categories</button></div>` +
+      (S.cat === 'Currency' ? `<div class="sheet-rates">1 D = 945.7 E · 5.95 C · 1 C = 158.88 E</div>` : '') + `</header>` +
+      (S.catsOpen ? `<div class="sheet-groups">${GROUPS.map(x => `<button class="sheet-group ${x === g ? 'active' : ''}" data-act="cat:${x[1][0]}">${x[0]}</button>`).join('')}</div>
+        <div class="sheet-cats">${g[1].map(c => `<button class="sheet-cat ${c === S.cat ? 'active' : ''}" data-act="cat:${c}">${c}</button>`).join('')}</div>` : '') +
+      `<input class="sheet-filter" id="find" type="text" placeholder="Filter by name… (e.g. craiceann)" value="${esc(S.find)}">` +
+      (rows === null ? `<div class="status err">poe.ninja unreachable — pick another category or press Ctrl+Alt+F to retry.</div>` :
+        rows.length ? `<ul class="listings">${rows.map(e => `<li class="listing"><span class="sheet-name">${esc(e[0])}</span><span class="price">${oldPrice(e[0], e[1])}</span></li>`).join('')}</ul>` : `<div class="status">Nothing matches the filter.</div>`);
+  } else if (s === 'idle') {
+    h = `<header class="head"><div class="name">PoE2 Overlay</div></header><div class="hint">${KEYS.map(k => `<div class="hint-row"><kbd>${k[0]}</kbd><span>${k[1]}</span></div>`).join('')}</div>`;
+  } else if (s === 'way') {
+    h = `<header class="head"><div class="name"><div>${WAY.name}</div><div class="name-base">${WAY.base}</div></div><span class="level ${WAY.level}">${WAY.level}</span></header>
+      <ul class="flags">${WAY.mods.filter(m => m[1]).map(m => `<li class="flag ${m[1]}"><span class="dot"></span><div class="fbody"><div class="flabel">${m[2]}</div><div class="fwhy">${m[3]}</div><div class="fmod">${m[0]}</div></div></li>`).join('')}</ul>`;
+  } else if (s === 'stack') {
+    h = `<header class="head"><div class="name r-currency">Divine Orb</div>${league('league')}</header><ul class="listings"><li class="listing"><span class="price">945.7 E</span><span class="age">poe.ninja</span></li></ul>`;
+  } else {
+    const dis = S.busy ? 'disabled' : '';
+    h = `<header class="head"><div class="name r-rare"><div>${it.name}</div><div class="name-base">${it.base}</div></div>${league('league')}</header>
+      <section class="filters"><div class="filters-head"><span class="filters-title">Search filters</span><span class="filters-hint">Tick the item properties to match in the trade search</span></div>` +
+      it.props.map((p, i) => `<label class="row"><input type="checkbox" data-tog="props:${i}" ${p.on ? 'checked' : ''} ${dis}><span class="fkind">${p.kind}</span><span class="ftext">${p.text}</span></label>`).join('') +
+      it.ranges.map((p, i) => `<div class="row"><input type="checkbox" data-tog="ranges:${i}" ${p.on ? 'checked' : ''} ${dis}><span class="ftext">${p.text}</span><input class="num" placeholder="min" value="${p.min}" ${p.on ? '' : 'disabled'}><input class="num" placeholder="max" ${p.on ? '' : 'disabled'}></div>`).join('') +
+      it.stats.map((p, i) => `<div class="row stat"><input type="checkbox" data-tog="stats:${i}" ${p.on ? 'checked' : ''} ${dis}><span class="ftext">${p.text}</span><input class="num" placeholder="min" value="${p.min}" ${p.on ? '' : 'disabled'}><input class="num" placeholder="max" ${p.on ? '' : 'disabled'}></div>`).join('') +
+      `<button class="requery" data-act="requery" ${S.busy || S.pstate === 'limited' ? 'disabled' : ''}>${S.busy ? 'Searching…' : S.pstate === 'limited' ? 'Wait 42s…' : 'Search again'}</button></section>` +
+      (S.pstate === 'loading' ? `<div class="status searching">Searching market…</div>` :
+       S.pstate === 'empty' ? `<div class="status">No listings</div>` :
+       S.pstate === 'limited' ? `<div class="status">Rate limit — try again in 42s</div>` :
+       S.pstate === 'error' ? `<div class="status err">Trade API error: 502</div>` :
+       `<div class="spread ${S.busy ? 'stale' : ''}">${r.ls[0][0]} E – ${r.ls[9][0]} E · cheapest 10 of ${r.total} matches</div><ul class="listings ${S.busy ? 'stale' : ''}">${r.ls.map(l => `<li class="listing"><span class="price">${l[0]} E</span><span class="age">${l[1]}</span></li>`).join('')}</ul>`);
+  }
+  return `<div class="overlay-root"><div class="card">${close}${h}</div></div>`;
+  function league(cls){ return `<label class="league-field"><span class="field-label">League</span><div class="select-wrap"><select class="${cls}" data-sel="league">${['Standard','Hardcore'].map(l => `<option ${l === S.league ? 'selected' : ''}>${l}</option>`).join('')}</select></div></label>`; }
+}
+function sheetRows(){
+  const d = SHEETS[S.cat]; if (!d) return null;
+  const q = S.find.toLowerCase().replace(/'/g, '').trim();
+  return d.filter(e => e[0].toLowerCase().replace(/'/g, '').includes(q));
+}
+
+/* ---------------- Kit parts shared by the three new directions ---------------- */
+function plate(r, name, base, inner){ return `<div class="k-plate" data-r="${r}"><div class="k-name">${name}</div>${base ? `<div class="k-name k-base">${base}</div>` : ''}${inner || ''}<div class="k-rule"></div></div>`; }
+function leagueSel(){ return `<span class="k-select"><select data-sel="league" aria-label="League">${['Standard','Hardcore'].map(l => `<option ${l === S.league ? 'selected' : ''}>${l}</option>`).join('')}</select></span>`; }
+function verdictBlock(){
+  if (S.pstate === 'loading') return `<div class="k-verdict"><span class="k-msg pulse" style="font:400 17px/1.6 var(--serif)">Searching market…</span></div>`;
+  if (S.pstate === 'empty') return `<div class="k-vsub" style="padding:6px 0">No listings match. Untick a line and search again.</div>`;
+  if (S.pstate === 'limited') return `<div class="k-vsub" style="padding:6px 0;color:var(--caution)">Trade site rate limit. Search again in 42s.</div>`;
+  if (S.pstate === 'error') return `<div class="k-msg err" style="padding:6px 0">The trade site answered 502. Press Ctrl+Alt+D to try again.</div>`;
+  const r = RESULTS[S.res], v = verdict(r.ls);
+  return `<div class="k-verdict ${S.busy ? 'k-dim' : ''}">${P(range(v), 'ex')}${S.was ? `<span class="k-was">was ${S.was} ex</span>` : ''}</div>
+    <div class="k-vsub">${r.total} listed in ${S.league} · range of the cheapest that are not stale</div>` +
+    v.stale.map(l => `<div class="k-stale">One cheaper at ${l[0]} ex, listed ${l[1]} ago. Left out as stale.</div>`).join('');
+}
+function lines(it){
+  const dis = S.busy ? 'disabled' : '';
+  const row = (grp, cls) => (p, i) => `<label class="k-line ${cls} ${p.on ? '' : 'off'}"><input type="checkbox" data-tog="${grp}:${i}" ${p.on ? 'checked' : ''} ${dis}>${p.kind ? `<span class="k-kind">${p.kind}</span>` : ''}<span class="k-t">${p.text}</span>` +
+    (grp === 'props' ? '' : `<span class="k-min">min<input value="${p.min}" aria-label="Minimum for ${p.short}" ${p.on ? '' : 'disabled'}></span>`) + `</label>`;
+  return `<div class="k-lines">${it.props.map(row('props', '')).join('')}<div class="k-sep"></div>${it.ranges.map(row('ranges', '')).join('')}<div class="k-sep"></div>${it.stats.map(row('stats', 'mod')).join('')}</div>`;
+}
+function searchBtn(){ return `<button class="k-btn" data-act="requery" ${S.busy || S.pstate === 'limited' ? 'disabled' : ''}>${S.busy ? 'Searching…' : 'Search again'}</button>`; }
+function summary(it){
+  const on = [...it.props.filter(p => p.on).map(p => `<b>${p.text}</b>`), ...it.ranges.filter(p => p.on).map(p => `<b>${p.short}${p.min ? ' ' + p.min + '+' : ''}</b>`), ...it.stats.filter(p => p.on).map(p => `<b class="m">${p.short} ${p.min}+</b>`)];
+  const n = it.props.length + it.ranges.length + it.stats.length;
+  return `<div class="k-sum"><p>Matching ${on.length} of ${n} lines: ${on.join(' · ')}</p><button class="k-btn quiet" data-act="open" aria-expanded="${S.open}">${S.open ? 'Done' : 'Change'}</button></div>`;
+}
+function listings(cols){
+  if (S.pstate !== 'result') return '';
+  const r = RESULTS[S.res], v = verdict(r.ls);
+  return `<ul class="k-list ${cols ? 'cols' : ''} ${S.busy ? 'k-dim' : ''}">${r.ls.map(l => `<li class="${v.stale.includes(l) ? 'st' : ''}">${P(l[0], 'ex')}<span class="age">${v.stale.includes(l) ? 'stale · ' : ''}${l[1]}</span></li>`).join('')}</ul>`;
+}
+/* The Ladder's signature: the ten fetched listings as marks on a log price axis, the verdict bracketed. */
+function plot(){
+  if (S.pstate !== 'result') return '';
+  const r = RESULTS[S.res], v = verdict(r.ls), W = 388, H = 104, L = 14, R = 14;
+  const lo = Math.log(r.ls[0][0]*0.9), hi = Math.log(r.ls[9][0]*1.08), x = p => L + (Math.log(p) - lo)/(hi - lo)*(W - L - R);
+  let lastX = -99, lvl = 0;
+  const dots = r.ls.map(l => { const px = x(l[0]); lvl = px - lastX < 11 ? lvl + 1 : 0; if (lvl === 0) lastX = px;
+    const fresh = l[2] <= 12, old = l[2] >= 72;
+    return `<circle cx="${lastX.toFixed(1)}" cy="${58 - lvl*12}" r="4.6" fill="${old ? 'none' : fresh ? '#ecd9a4' : '#8f7a48'}" stroke="${old ? '#e8c98a' : '#000'}" stroke-width="${old ? 1.4 : .6}"><title>${l[0]} ex, listed ${l[1]} ago</title></circle>`; }).join('');
+  const a = x(v.lo) - 8, b = x(v.hi) + 8, ticks = [...new Set([r.ls[0][0], v.lo, v.hi, r.ls[9][0]])];
+  return `<svg class="k-plot ${S.busy ? 'k-dim' : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="The ten cheapest listings on a price axis. Most sit at ${range(v)} ex.">
+    <rect x="${a}" y="14" width="${b - a}" height="56" fill="rgba(200,170,109,.1)" stroke="#9a8350" stroke-width="1"/>
+    <line x1="${L}" x2="${W - R}" y1="70" y2="70" stroke="#5d4f2e"/>${ticks.map(t => `<line x1="${x(t)}" x2="${x(t)}" y1="70" y2="75" stroke="#5d4f2e"/><text x="${x(t)}" y="88" text-anchor="middle">${t}</text>`).join('')}
+    ${dots}<text class="vl" x="${(a + b)/2}" y="10" text-anchor="middle">${range(v)} ex</text>
+    <text x="${L}" y="${H - 1}">filled: listed today · hollow: 3 days or older</text></svg>`;
+}
+function ratesStrip(){ return `<div class="k-rates"><div><strong>${P('945.7', 'ex')}</strong>for 1 div</div><div><strong>${P('5.95', 'c')}</strong>for 1 div</div><div><strong>${P('158.88', 'ex')}</strong>for 1 chaos</div></div>`; }
+function status(){ return `<div class="k-status"><span>${leagueSel()}</span><span>1 div = ${P('945.7', 'ex')}</span><span>1 chaos = ${P('158.9', 'ex')}</span><span>poe.ninja, 4 min ago</span></div>`; }
+function sheetList(bars){
+  const rows = sheetRows();
+  if (rows === null) return `<div class="k-note">This deck has example rows for Currency and Runes only.</div>`;
+  if (!rows.length) return `<div class="k-msg">Nothing matches “${esc(S.find)}”.</div>`;
+  const max = Math.log(SHEETS[S.cat][0][1]*20);
+  return `<ul class="k-list">${rows.map(e => `<li><span class="n">${esc(e[0])}</span>${bars ? `<span class="k-bar" title="Value, log scale"><i style="width:${Math.max(3, Math.log(e[1]*20)/max*100).toFixed(0)}%"></i></span>` : ''}${sheetPrice(e[0], e[1])}</li>`).join('')}</ul>`;
+}
+function find(){ return `<input class="k-find" id="find" type="text" placeholder="Filter by name, e.g. annul" aria-label="Filter by name" value="${esc(S.find)}">`; }
+function catChips(){ const g = GROUPS.find(g => g[1].includes(S.cat));
+  return `<div class="k-groups">${GROUPS.map(x => `<button aria-pressed="${x === g}" data-act="cat:${x[1][0]}">${x[0]}</button>`).join('')}</div><div class="k-chips">${g[1].map(c => `<button aria-pressed="${c === S.cat}" data-act="cat:${c}">${c}</button>`).join('')}</div>`; }
+function flags(){ return `<ul class="k-flags">${WAY.mods.filter(m => m[1]).map(m => `<li><span class="k-sev sev-${m[1]}">${m[1]}</span><div><b>${m[2]}</b><div class="why">${m[3]}</div><div class="mod">${m[0]}</div></div></li>`).join('')}</ul>`; }
+function wayCount(){ return `<div class="k-vsub">3 flagged mods: 1 deadly, 1 dangerous, 1 caution</div>`; }
+function regexList(two){ return `<div class="${two ? 'k-two' : ''}">${REGEX.map(([n, ps]) => `<div><p class="k-h" style="margin-top:8px">${n}</p>${ps.map(p => `<div class="k-rx"><span>${p[0]} <code>${esc(p[1])}</code></span><button class="k-btn quiet" data-act="copy:${esc(p[1])}">${S.copied === p[1] ? 'Copied' : 'Copy'}</button>${p[2] ? `<small>${p[2]}</small>` : ''}</div>`).join('')}</div>`).join('')}</div>
+  <p class="k-note">Paste with Ctrl+V into the in-game search box. It takes 50 characters at most.</p>`; }
+function idle(){ return `<p class="k-msg" style="margin:0">Nothing checked yet. Hover an item in the game and press Ctrl+Alt+D.</p><div class="k-keys">${KEYS.map(k => `<div><kbd>${k[0]}</kbd><span>${k[1]}</span></div>`).join('')}</div>`; }
+function stackBlock(){ return `<div class="k-verdict">${P('945.7', 'ex')}</div><div class="k-vsub">for 1 Divine Orb · poe.ninja, ${S.league}</div><div class="k-vsub" style="color:var(--ink)">Your stack of 3 is worth ${P('2,837', 'ex')}</div>`; }
+function tabs(cls){ const t = toolOf(S.screen); return `<div class="k-tabs ${cls || ''}" role="tablist">${TOOLS.map(x => `<button role="tab" aria-selected="${x[0] === t}" data-act="tool:${x[0]}">${x[1] === 'Map' ? 'Waystone' : x[1]}</button>`).join('')}</div>`; }
+const X = `<button class="k-x" data-act="hide" title="Hide (Ctrl+Alt+X)" aria-label="Hide the overlay">${ICON.x}</button>`;
+
+/* ---------------- Direction: Rail. One panel, four tools on a rail, verdict first, filters folded. ---------------- */
+function railHTML(){
+  const s = S.screen, t = toolOf(s); let top = '', body = '';
+  if (s === 'gear') { top = plate('rare', S.item.name, S.item.base, verdictBlock());
+    body = plot() + summary(S.item) + (S.open ? lines(S.item) + searchBtn() : '') + listings(true); }
+  else if (s === 'stack') { top = plate('', 'Divine Orb', '', stackBlock()); body = `<p class="k-h">Also worth</p><ul class="k-list"><li><span class="n">in chaos</span>${P('5.95', 'c')}</li><li><span class="n">1 Exalted Orb, in div</span>${P('1/946', 'div')}</li></ul>`; }
+  else if (s === 'way' && S.wstate === 'safe') { top = plate('safe', 'Still Mire', WAY.base, `<div class="k-level sev-safe">Safe</div><div class="k-vsub">No dangerous mods. Safe to run.</div>`); body = `<p class="k-note">4 mods, none flagged.</p>`; }
+  else if (s === 'way') { top = plate(WAY.level, WAY.name, WAY.base, `<div class="k-level sev-${WAY.level}">${WAY.level}</div>` + wayCount()); body = flags() + `<p class="k-note">2 other mods are not flagged.</p>`; }
+  else if (s === 'sheet') { top = plate('', S.cat, ''); body = (S.cat === 'Currency' && S.sstate === 'rows' ? ratesStrip() : '') + catChips() + find() + (S.sstate === 'down' ? `<div class="k-msg err">poe.ninja did not answer for ${esc(S.cat)}. Pick another category, or press Ctrl+Alt+F to try again.</div>` : sheetList(false)); }
+  else if (s === 'regex') { top = plate('', 'Regex cheat-sheet', ''); body = regexList(false); }
+  else { top = plate('', 'PoE2 Overlay', ''); body = idle(); }
+  return `<div class="k k-frame rail"><div class="k-rail" role="tablist" aria-orientation="vertical">${TOOLS.map(x => `<button role="tab" aria-selected="${x[0] === t}" data-act="tool:${x[0]}">${ICON[x[0]]}${x[1]}</button>`).join('')}<span class="sp"></span><button data-act="hide" title="Hide (Ctrl+Alt+X)">${ICON.x.replace('class="ic"', 'class="ic" style="width:14px;height:14px"')}Hide</button></div>
+    <div class="k-col"><div class="k-col k-scroll">${top}<div class="k-body">${body}</div></div>${status()}</div></div>`;
+}
+/* ---------------- Direction: Ladder. A narrow card docked right; listings drawn on a price axis. ---------------- */
+function ladderHTML(){
+  const s = S.screen; let top = '', body = '';
+  if (s === 'gear') { top = plate('rare', S.item.name, S.item.base, verdictBlock()); body = plot() + lines(S.item) + `<div style="display:flex;gap:10px;align-items:center">${searchBtn()}${leagueSel()}</div>`; }
+  else if (s === 'stack') { top = plate('', 'Divine Orb', '', stackBlock()); body = ratesStrip(); }
+  else if (s === 'way') { top = plate(WAY.level, WAY.name, WAY.base, `<div class="k-level sev-${WAY.level}">${WAY.level}</div>`);
+    body = `<div class="k-scale">${['safe','caution','dangerous','deadly'].map(l => `<div class="sev-${l} ${l === WAY.level ? 'on' : ''}">${l}</div>`).join('')}</div>` + wayCount() + flags(); }
+  else if (s === 'sheet') { top = plate('', S.cat, ''); body = (S.cat === 'Currency' ? ratesStrip() : '') + catChips() + find() + sheetList(true); }
+  else if (s === 'regex') { top = plate('', 'Regex cheat-sheet', ''); body = regexList(false); }
+  else { top = plate('', 'PoE2 Overlay', ''); body = idle(); }
+  return `<div class="k k-frame ladder">${X}<div class="k-col k-scroll">${top}<div class="k-body">${body}</div></div>${tabs('foot')}</div>`;
+}
+/* ---------------- Direction: Ledger. A wide card: the item on the left, the market on the right. ---------------- */
+function ledgerHTML(){
+  const s = S.screen; let left = '', right = '';
+  if (s === 'gear') { left = plate('rare', S.item.name, S.item.base) + `<div class="k-body">${lines(S.item)}${searchBtn()}</div>`;
+    right = `<div class="k-body"><div style="text-align:center">${verdictBlock()}</div>${listings()}</div>`; }
+  else if (s === 'stack') { left = plate('', 'Divine Orb', '') + `<div class="k-body"><div style="text-align:center">${stackBlock()}</div></div>`; right = `<div class="k-body">${ratesStrip()}<p class="k-h">Also worth</p><ul class="k-list"><li><span class="n">in chaos</span>${P('5.95', 'c')}</li><li><span class="n">1 Exalted Orb, in div</span>${P('1/946', 'div')}</li></ul></div>`; }
+  else if (s === 'way') { left = plate(WAY.level, WAY.name, WAY.base) + `<div class="k-body" style="gap:2px">${WAY.mods.map(m => m[1] ? `<div class="k-wline"><span class="k-sev sev-${m[1]}">${m[1]}</span><span>${m[0]}</span></div>` : `<div class="k-wline plain">${m[0]}</div>`).join('')}</div>`;
+    right = `<div class="k-body"><div class="k-level sev-${WAY.level}">${WAY.level}</div>${wayCount()}${flags()}</div>`; }
+  else if (s === 'sheet') { left = `<div class="k-nav" style="width:auto;border:0">${GROUPS.map(g => `<h5>${g[0]}</h5>${g[1].map(c => `<button aria-pressed="${c === S.cat}" data-act="cat:${c}">${c}</button>`).join('')}`).join('')}</div>`;
+    right = `<div class="k-body">${S.cat === 'Currency' ? ratesStrip() : ''}${find()}${sheetList(false)}</div>`; }
+  else if (s === 'regex') { return frame(`<div class="k-col k-scroll"><div class="k-body">${regexList(true)}</div></div>`); }
+  else { return frame(`<div class="k-col k-scroll"><div class="k-body">${idle()}</div></div>`); }
+  return frame(`<div class="k-col k-scroll left">${left}</div><div class="k-col k-scroll">${right}</div>`);
+  function frame(p){ return `<div class="k k-frame ledger">${X}${tabs().replace('</div>', `<span class="k-status"><span>${leagueSel()}</span><span>1 div = ${P('945.7', 'ex')}</span><span>1 chaos = ${P('158.9', 'ex')}</span></span></div>`)}<div class="panes">${p}</div></div>`; }
+}
+
+/* ---------------- Notes ---------------- */
+const SAID = 'Lets make a design deck for this the same way we have for Vantage. I want to improve on the design of it at the same time. We can totally reinvent it if we get it to work better and look cooler in PoE2 style.';
+const PAINS = ['The price is hard to spot.','The filters are a wall.','The tools feel separate.','It looks flat.'];
+const DNOTE = {
+  today:{name:'Today', sub:'The overlay as it ships: the same markup and CSS as src/App.vue, with example data.', pos:'470 × 640, centred',
+    drawn:['One card, 470 × 640, in the centre of the screen. Each hotkey swaps its whole content.','Price check: name, league, every filter row open, then the ten cheapest listings.','Nothing links the four tools: a hotkey is the only way from one to another.'], cost:[]},
+  rail:{name:'Round 2: Rail', sub:'The chosen direction: the Rail shell with the Ladder’s price axis on the Price tab.', pos:'528 × 640, centred',
+    drawn:['New in round 2: the ten listings sit as marks on a price axis under the verdict. Filled marks were listed today, hollow ones are three days or older. The exact list moves below the filters, in two columns.','New in round 2: the league is a picker in the status line, and Waystone and Sheet have state chips above the card (Safe, poe.ninja down).','A rail on the left holds Price, Sheet, Map and Regex, so every tool is one click away and the last price check stays on its tab.','The price is a range in the header plate, above everything else. A listing far under the rest is left out and named in its own line.','Filters fold into one sentence (“Matching 5 of 12 lines”). Change opens the item’s lines in place.','A status line at the bottom carries the league and the div and chaos rates on every tab.'],
+    cost:['Window: 58 px wider (overlay.rs size only).','Frontend: tabs keep their own state; the verdict, the stale rule and the price axis (one SVG) are computed from the ten listings already fetched.','Backend: the time the rates were fetched, for the status line.']},
+  ladder:{name:'R1 Ladder', sub:'A narrow card at the screen edge. The listings are a picture, not a list.', pos:'420 × 620, docked right',
+    drawn:['The ten cheapest listings sit as marks on a price axis. Where they bunch is the price; a lone mark far to the left is the stale one. Filled marks were listed today, hollow ones are three days or older.','The item keeps its tooltip shape: each line is a checkbox row with a minimum, so the card still looks like the item.','Tools are a tab strip along the bottom edge.','Docked right, the middle of the screen stays clear.'],
+    cost:['Window: anchor to the right edge with a margin (overlay.rs anchors). Which edge is free depends on where the inventory is, so it needs a setting.','Frontend: the plot is one SVG, drawn from the ten listings already fetched.']},
+  ledger:{name:'R1 Ledger', sub:'A wide card: what you hold on the left, what the market says on the right.', pos:'800 × 520, bottom centre',
+    drawn:['Two panes. Left is always the thing in hand (the item’s lines, the waystone’s mods, the category list). Right is always the answer (price and listings, verdict and reasons, the rows).','Nothing scrolls on a normal rare: filters and listings are both in view at once.','Tabs across the top, with the league and the rates beside them.','On a waystone the mods keep their tooltip order with the danger tag in front of each flagged line.'],
+    cost:['Window: 800 × 520 and a bottom anchor (overlay.rs size and anchors). It covers more of the screen than today.','Frontend: two-pane layout for every tool.']}};
+const SNOTE = {
+  gear:{t:'Price check on a rare item', today:['The answer is the listing list under eleven filter rows. On this item it starts 440 px down the card.','A spread line gives lowest to highest of the ten fetched, so one stale listing sets the low end.','League is a labelled select in the header.']},
+  stack:{t:'Price check on a currency stack', today:['One row with the poe.ninja price per unit. The stack size is not used.','Since T9 a Divine shows its price in exalts and an Exalted shows 1/946 D.']},
+  way:{t:'Waystone danger check', today:['Name, a level badge, then the flagged mods with a coloured dot each.','Mods that are not flagged are not shown.']},
+  sheet:{t:'Price sheet', today:['Category title, league, a collapsible two-level category picker, a name filter and the rows.','The rates line (1 D = 945.7 E · 5.95 C · 1 C = 158.88 E) shows on Currency only.']},
+  regex:{t:'Regex cheat-sheet', today:['Four groups of patterns. Clicking a row copies its pattern; a small “Copied” mark confirms it.']},
+  idle:{t:'Idle card', today:['Shown when the overlay opens with nothing checked: the three hotkeys.']}};
+const QS = [
+  ['Q1','Which direction goes forward, or which mix?','',['gear','stack','way','sheet','regex','idle'],'Rail as the shell, with the Ladder’s price axis under the verdict on the Price tab (you, 2026-12-09).'],
+  ['Q11','With the price axis in place, keep the exact listing list under the filters?','Keep it, in two columns as drawn. The axis shows the shape; the list has the exact ages.',['gear']],
+  ['Q2','Is the verdict rule right: leave out listings under 60% of the median, then show the range of the cheaper half?','Yes, and always name what was left out, as drawn.',['gear']],
+  ['Q3','Filters folded into one sentence (Rail), or the item always shown line by line (Ladder, Ledger)?','Folded. The sentence still says what is matched, and Change opens the lines in place.',['gear']],
+  ['Q4','Where does the window sit: centre, right edge, or bottom?','Centre for the first build. Docking needs a setting for which edge is free.',['gear','sheet','way']],
+  ['Q5','Should the league and the div and chaos rates sit in a status line on every tool?','Yes. It answers “what is 1 div in ex” without opening the sheet.',['sheet','stack','gear']],
+  ['Q6','Show what the whole stack is worth on a currency check?','Yes. The copied item text carries a Stack Size line, so the backend can pass it along.',['stack']],
+  ['Q7','Prices as a coin mark with ex, div and c, or the letters E, D and C as today?','Coin and ex, div, c. It is how players write them, and the coin colour reads before the letters do.',['gear','stack','sheet']],
+  ['Q8','Tint the header plate by rarity, and by danger level on a waystone?','Yes. The level is still written out, so colour is never the only signal.',['gear','way']],
+  ['Q9','On a waystone, show every mod with its tag (Ledger) or only the flagged ones (today, Rail, Ladder)?','Flagged ones, with a count of the rest.',['way']],
+  ['Q10','Regex: a Copy button on each row, or the whole row as the button (today)?','A Copy button. The row then never looks like plain text.',['regex']]];
+const ul = a => `<ul>${a.map(x => `<li>${x}</li>`).join('')}</ul>`;
+function notesHTML(){
+  const d = DNOTE[S.dir], s = SNOTE[S.screen], qs = QS.filter(q => q[3].includes(S.screen));
+  return `<h3>${s.t}</h3><p class="sub">${d.name} · ${d.sub}</p>
+    <div class="box"><h4>The app today</h4>${ul(s.today)}</div>
+    ${S.dir === 'today' ? `<div class="box"><h4>What you said is wrong with it</h4>${ul(PAINS)}</div>` : `<div class="box"><h4>Drawn in ${d.name}</h4>${ul(d.drawn)}</div><div class="box"><h4>What it takes to build</h4>${ul(d.cost)}</div>`}
+    <div class="box"><h4>Open questions on this screen</h4><ol style="list-style:none;padding:0">${qs.map(q => `<li><span class="qid">${q[0]}</span>${q[1]}<span class="rec">${q[4] ? 'Decided: ' + q[4] : 'Recommended: ' + q[2]}</span></li>`).join('')}</ol></div>
+    <div class="box"><p class="sub" style="margin:0">Prices are examples. The Currency rates were recorded from poe.ninja Standard on 2026-12-09.</p></div>`;
+}
+function roundsHTML(){ return `<h3>Rounds</h3><p class="sub">One entry per design round, newest first.</p>
+  <div class="box"><h4>Round 2 · 2026-12-09 · in review</h4><blockquote>Go with rail + ladder price axis for round 2.</blockquote>${ul(['The Rail is the direction. Its Price tab gains the Ladder’s price axis under the verdict, and the listing list moves below the filters in two columns.','League picker in the status line. State chips for Waystone (Deadly, Safe) and Sheet (Rows, poe.ninja down).','Ladder and Ledger stay in the deck as round 1, for reference.','Q1 is decided. Q2 to Q11 are open, each with a recommendation.'])}</div>
+  <div class="box"><h4>Round 1 · 2026-12-09 · decided: Rail with the Ladder’s price axis</h4><blockquote>${SAID}</blockquote>
+  <p style="margin-top:8px">Asked first: all four complaints apply, the window may change shape and place, and every screen is in scope.</p>
+  ${ul(['Today: the shipped overlay, rebuilt here from its own markup and CSS.','Three directions, each covering all six screens: Rail, Ladder and Ledger.','One shared kit: rarity-tinted header plates, corner-bracketed frame, coin marks, squared checkboxes.','Ten open questions, each with a recommendation.'])}</div>`; }
+function philHTML(){ return `<h3>Philosophy</h3><p class="sub">What every direction holds to.</p>
+  <div class="box"><h4>Principles</h4>${ul(['<b>The answer first.</b> A price, a danger level or a rate is readable in the first second. Filters and listings come after.','<b>Native to the game.</b> Tooltip vocabulary only: black ground, bronze and gold edges, the game’s serif, rarity colours, mod blue.','<b>Readable over chaos.</b> A solid panel. Try the Bright scene: nothing on the card depends on what is behind it.','<b>Standard controls.</b> Checkboxes, tabs, selects, buttons. The game lends the type, palette and density, never the controls.','<b>Nothing hidden.</b> A listing left out of the verdict is named. A danger level is always a word.','<b>A changed price stays marked.</b> After Search again, the old range stays beside the new one, struck through, until the next check.'])}</div>
+  <div class="box"><h4>Try this</h4>${ul(['Round 2, rare item: find the hollow mark on the far left of the price axis. That is the 6-day-old listing the verdict leaves out.','Round 2, rare item: press Change, tick Cold Resistance, Search again. The range moves and the old one stays marked.','Any direction, price sheet: type “orb” in the filter, then switch to Runes.','Switch to Bright scene and reread each card.','Use the state chips above the card: searching, no listings, rate limit, error.'])}</div>
+  <div class="box"><h4>After this</h4>${ul(['Your answers to Q2 to Q11 settle the details of the Rail.','Then a plan to build it, with the window change as its own task.'])}</div>`; }
+function fmapHTML(){ const rows = [
+  ['Price verdict','None. Read the listings.','Range in the header plate, plus the price axis','Range, plus the price axis','Range, top of the right pane','Frontend only'],
+  ['Stale listing guard','None. It sets the low end of the spread.','Left out and named','Left out, shown as a hollow mark','Left out and named','Frontend only'],
+  ['Filters','Every row open, always','Folded into a sentence','Item lines, always open','Item lines, left pane','Frontend only'],
+  ['Moving between tools','Hotkeys only','Rail, 4 tools','Tab strip, bottom','Tabs, top','Frontend state'],
+  ['Div and chaos rates','Currency sheet only','Status line, every tab','Currency sheet and stack','Beside the tabs, always','Rates fetch time (backend)'],
+  ['Stack value','None','Yes','Yes','Yes','Parse Stack Size (backend)'],
+  ['Changed price mark','None','Yes','Yes','Yes','Frontend only'],
+  ['Waystone','Badge and flagged mods','Plate tinted by level','Four-step scale','Every mod, tagged in place','Unflagged mods (backend) for Ledger'],
+  ['Regex copy','Whole row is the button','Copy button','Copy button','Copy button, two columns','Frontend only'],
+  ['Window','470 × 640, centre','528 × 640, centre','420 × 620, right edge','800 × 520, bottom','overlay.rs size, anchors']];
+  return `<h3>Feature map</h3><p class="sub">What each direction does with each feature, and what it costs.</p><div class="fmwrap"><table class="fm"><thead><tr><th>Feature</th><th>Today</th><th>Round 2: Rail</th><th>R1 Ladder</th><th>R1 Ledger</th><th>To build</th></tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; }
+
+/* ---------------- Render and events ---------------- */
+let shadow = null;
+function render(){
+  const m = $('#mount'), d = DNOTE[S.dir];
+  $('#dirs').innerHTML = DIRS.map(x => `<button aria-pressed="${x[0] === S.dir}" data-act="dir:${x[0]}">${x[1]}</button>`).join('');
+  $('#trig').innerHTML = `<h2>Trigger</h2>` + SCREENS.map(x => `<button aria-pressed="${x[0] === S.screen}" data-act="screen:${x[0]}"><kbd>${x[1]}</kbd><span>${x[2]}</span></button>`).join('') + `<p>Each button stands for a hotkey press in the game. Keys here: 1 to 4 pick a direction, [ and ] step through triggers.</p>`;
+  document.querySelectorAll('[data-act^="scene:"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.act === 'scene:' + S.scene));
+  document.querySelectorAll('[data-act^="drawer:"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.act === 'drawer:' + S.drawer));
+  $('#scene').className = 'scene ' + S.scene;
+  $('#size').textContent = d.pos;
+  const cs = S.screen === 'gear' ? ['pstate', [['result','Result'],['loading','Searching'],['empty','No listings'],['limited','Rate limit'],['error','Error']]] : S.dir === 'rail' && S.screen === 'way' ? ['wstate', [['deadly','Deadly'],['safe','Safe']]] : S.dir === 'rail' && S.screen === 'sheet' ? ['sstate', [['rows','Rows'],['down','poe.ninja down']]] : null;
+  $('#chips').innerHTML = cs ? cs[1].map(x => `<button aria-pressed="${x[0] === S[cs[0]]}" data-act="${cs[0]}:${x[0]}">${x[1]}</button>`).join('') : '';
+  m.className = 'mount ' + (S.dir === 'ladder' ? 'right' : S.dir === 'ledger' ? 'bottom' : 'centre');
+  const fid = (shadow && shadow.activeElement || document.activeElement || {}).id, pos = fid === 'find' ? (shadow && shadow.activeElement || document.activeElement).selectionStart : 0;
+  if (S.hidden) { m.innerHTML = `<div class="hidden-note">Overlay hidden. Pick a trigger to bring it back.</div>`; shadow = null; }
+  else if (S.dir === 'today') {
+    m.innerHTML = `<div id="host" style="position:relative;width:470px;height:640px"></div>`;
+    shadow = m.firstChild.attachShadow({mode:'open'});
+    shadow.innerHTML = `<style>${$('#today-css').textContent} .overlay-root{position:absolute!important}</style>` + todayHTML();
+    bind(shadow);
+  } else { shadow = null; m.innerHTML = S.dir === 'rail' ? railHTML() : S.dir === 'ladder' ? ladderHTML() : ledgerHTML(); }
+  if (fid === 'find') { const f = (shadow || document).querySelector('#find'); if (f) { f.focus(); f.setSelectionRange(pos, pos); } }
+  $('#drawer').innerHTML = S.drawer === 'rounds' ? roundsHTML() : S.drawer === 'phil' ? philHTML() : S.drawer === 'fmap' ? fmapHTML() : notesHTML();
+  const h = '#' + S.dir + '-' + S.screen; if (location.hash !== h) try { history.replaceState(null, '', h); } catch (e) {}
+}
+function requery(){
+  if (S.busy) return; const before = range(verdict(RESULTS[S.res].ls));
+  S.busy = true; S.pstate = 'result'; render();
+  setTimeout(() => { S.busy = false; const next = activeSig(S.item) === SIG0 ? 0 : 1; S.was = next !== S.res ? before : null; S.res = next; render(); }, 700);
+}
+function act(a, el){
+  const [k, v] = [a.slice(0, a.indexOf(':') < 0 ? a.length : a.indexOf(':')), a.slice(a.indexOf(':') + 1)];
+  if (k === 'dir') { S.dir = v; S.hidden = false; }
+  else if (k === 'screen') { S.screen = v; S.hidden = false; S.drawer = 'notes'; }
+  else if (k === 'tool') { S.screen = v === 'price' ? 'gear' : v; }
+  else if (k === 'pstate') { S.pstate = v; S.was = null; }
+  else if (k === 'wstate' || k === 'sstate') S[k] = v;
+  else if (k === 'scene') S.scene = v;
+  else if (k === 'drawer') S.drawer = v;
+  else if (k === 'open') S.open = !S.open;
+  else if (k === 'cats') S.catsOpen = !S.catsOpen;
+  else if (k === 'cat') { S.cat = v; S.find = ''; }
+  else if (k === 'hide') S.hidden = true;
+  else if (k === 'requery') return requery();
+  else if (k === 'copy') { S.copied = v; try { navigator.clipboard.writeText(v).catch(() => {}); } catch (e) {} setTimeout(() => { if (S.copied === v) { S.copied = ''; render(); } }, 1500); }
+  render();
+}
+function bind(root){
+  root.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) act(b.dataset.act, b); });
+  root.addEventListener('change', e => { const t = e.target;
+    if (t.dataset.tog) { const [g, i] = t.dataset.tog.split(':'); S.item[g][+i].on = t.checked; render(); }
+    else if (t.dataset.sel === 'league') { S.league = t.value; S.screen === 'gear' ? requery() : render(); } });
+  root.addEventListener('input', e => { if (e.target.id === 'find') { S.find = e.target.value; render(); } });
+}
+bind(document);
+document.addEventListener('keydown', e => {
+  const t = e.composedPath()[0]; if (t && /INPUT|SELECT|TEXTAREA/.test(t.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+  const i = SCREENS.findIndex(x => x[0] === S.screen);
+  if (e.key >= '1' && e.key <= '4') act('dir:' + DIRS[+e.key - 1][0]);
+  else if (e.key === ']') act('screen:' + SCREENS[(i + 1) % SCREENS.length][0]);
+  else if (e.key === '[') act('screen:' + SCREENS[(i + SCREENS.length - 1) % SCREENS.length][0]);
+});
+function fromHash(){ const [d, s] = location.hash.slice(1).split('-'); if (DNOTE[d]) S.dir = d; if (SNOTE[s]) S.screen = s; render(); }
+addEventListener('hashchange', fromHash);
+fromHash();
+</script>
+</body>
+</html>
