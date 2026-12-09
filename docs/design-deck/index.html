@@ -976,7 +976,7 @@ table.fm th{color:var(--d-fg3);font-weight:500}
 <body>
 <header class="bar">
   <h1>PoE2 Overlay Design Deck</h1>
-  <span class="tag" id="roundtag">R2 · Rail with the price axis · in review</span>
+  <span class="tag" id="roundtag">R2 · Rail with the price axis · built</span>
   <div class="seg" id="dirs" role="group" aria-label="Direction"></div>
   <span class="grow"></span>
   <div class="seg" role="group" aria-label="Scene behind the overlay">
@@ -1244,16 +1244,16 @@ const SNOTE = {
   idle:{t:'Idle card', today:['Shown when the overlay opens with nothing checked: the three hotkeys.']}};
 const QS = [
   ['Q1','Which direction goes forward, or which mix?','',['gear','stack','way','sheet','regex','idle'],'Rail as the shell, with the Ladder’s price axis under the verdict on the Price tab (you, 2026-12-09).'],
-  ['Q11','With the price axis in place, keep the exact listing list under the filters?','Keep it, in two columns as drawn. The axis shows the shape; the list has the exact ages.',['gear']],
-  ['Q2','Is the verdict rule right: leave out listings under 60% of the median, then show the range of the cheaper half?','Yes, and always name what was left out, as drawn.',['gear']],
-  ['Q3','Filters folded into one sentence (Rail), or the item always shown line by line (Ladder, Ledger)?','Folded. The sentence still says what is matched, and Change opens the lines in place.',['gear']],
-  ['Q4','Where does the window sit: centre, right edge, or bottom?','Centre for the first build. Docking needs a setting for which edge is free.',['gear','sheet','way']],
-  ['Q5','Should the league and the div and chaos rates sit in a status line on every tool?','Yes. It answers “what is 1 div in ex” without opening the sheet.',['sheet','stack','gear']],
-  ['Q6','Show what the whole stack is worth on a currency check?','Yes. The copied item text carries a Stack Size line, so the backend can pass it along.',['stack']],
-  ['Q7','Prices as a coin mark with ex, div and c, or the letters E, D and C as today?','Coin and ex, div, c. It is how players write them, and the coin colour reads before the letters do.',['gear','stack','sheet']],
-  ['Q8','Tint the header plate by rarity, and by danger level on a waystone?','Yes. The level is still written out, so colour is never the only signal.',['gear','way']],
-  ['Q9','On a waystone, show every mod with its tag (Ledger) or only the flagged ones (today, Rail, Ladder)?','Flagged ones, with a count of the rest.',['way']],
-  ['Q10','Regex: a Copy button on each row, or the whole row as the button (today)?','A Copy button. The row then never looks like plain text.',['regex']]];
+  ['Q11','With the price axis in place, keep the exact listing list under the filters?','Keep it, in two columns as drawn. The axis shows the shape; the list has the exact ages.',['gear'],'Taken as recommended (you, 2026-12-09).'],
+  ['Q2','Is the verdict rule right: leave out listings under 60% of the median, then show the range of the cheaper half?','Yes, and always name what was left out, as drawn.',['gear'],'Taken as recommended (you, 2026-12-09).'],
+  ['Q3','Filters folded into one sentence (Rail), or the item always shown line by line (Ladder, Ledger)?','Folded. The sentence still says what is matched, and Change opens the lines in place.',['gear'],'Taken as recommended (you, 2026-12-09).'],
+  ['Q4','Where does the window sit: centre, right edge, or bottom?','Centre for the first build. Docking needs a setting for which edge is free.',['gear','sheet','way'],'Taken as recommended (you, 2026-12-09).'],
+  ['Q5','Should the league and the div and chaos rates sit in a status line on every tool?','Yes. It answers “what is 1 div in ex” without opening the sheet.',['sheet','stack','gear'],'Taken as recommended (you, 2026-12-09).'],
+  ['Q6','Show what the whole stack is worth on a currency check?','Yes. The copied item text carries a Stack Size line, so the backend can pass it along.',['stack'],'Taken as recommended (you, 2026-12-09).'],
+  ['Q7','Prices as a coin mark with ex, div and c, or the letters E, D and C as today?','Coin and ex, div, c. It is how players write them, and the coin colour reads before the letters do.',['gear','stack','sheet'],'Taken as recommended (you, 2026-12-09).'],
+  ['Q8','Tint the header plate by rarity, and by danger level on a waystone?','Yes. The level is still written out, so colour is never the only signal.',['gear','way'],'Taken as recommended (you, 2026-12-09).'],
+  ['Q9','On a waystone, show every mod with its tag (Ledger) or only the flagged ones (today, Rail, Ladder)?','Flagged ones, with a count of the rest.',['way'],'Taken as recommended (you, 2026-12-09).'],
+  ['Q10','Regex: a Copy button on each row, or the whole row as the button (today)?','A Copy button. The row then never looks like plain text.',['regex'],'Taken as recommended (you, 2026-12-09).']];
 const ul = a => `<ul>${a.map(x => `<li>${x}</li>`).join('')}</ul>`;
 function notesHTML(){
   const d = DNOTE[S.dir], s = SNOTE[S.screen], qs = QS.filter(q => q[3].includes(S.screen));
@@ -1264,14 +1264,14 @@ function notesHTML(){
     <div class="box"><p class="sub" style="margin:0">Prices are examples. The Currency rates were recorded from poe.ninja Standard on 2026-12-09.</p></div>`;
 }
 function roundsHTML(){ return `<h3>Rounds</h3><p class="sub">One entry per design round, newest first.</p>
-  <div class="box"><h4>Round 2 · 2026-12-09 · in review</h4><blockquote>Go with rail + ladder price axis for round 2.</blockquote>${ul(['The Rail is the direction. Its Price tab gains the Ladder’s price axis under the verdict, and the listing list moves below the filters in two columns.','League picker in the status line. State chips for Waystone (Deadly, Safe) and Sheet (Rows, poe.ninja down).','Ladder and Ledger stay in the deck as round 1, for reference.','Q1 is decided. Q2 to Q11 are open, each with a recommendation.'])}</div>
+  <div class="box"><h4>Round 2 · 2026-12-09 · decided and built</h4><blockquote>Go with rail + ladder price axis for round 2.</blockquote>${ul(['The Rail is the direction. Its Price tab gains the Ladder’s price axis under the verdict, and the listing list moves below the filters in two columns.','League picker in the status line. State chips for Waystone (Deadly, Safe) and Sheet (Rows, poe.ninja down).','Ladder and Ledger stay in the deck as round 1, for reference.','Q1 is decided. Q2 to Q11 were taken as recommended (you, 2026-12-09: “take the recommendations and write the build plan”).'])}</div>
   <div class="box"><h4>Round 1 · 2026-12-09 · decided: Rail with the Ladder’s price axis</h4><blockquote>${SAID}</blockquote>
   <p style="margin-top:8px">Asked first: all four complaints apply, the window may change shape and place, and every screen is in scope.</p>
   ${ul(['Today: the shipped overlay, rebuilt here from its own markup and CSS.','Three directions, each covering all six screens: Rail, Ladder and Ledger.','One shared kit: rarity-tinted header plates, corner-bracketed frame, coin marks, squared checkboxes.','Ten open questions, each with a recommendation.'])}</div>`; }
 function philHTML(){ return `<h3>Philosophy</h3><p class="sub">What every direction holds to.</p>
   <div class="box"><h4>Principles</h4>${ul(['<b>The answer first.</b> A price, a danger level or a rate is readable in the first second. Filters and listings come after.','<b>Native to the game.</b> Tooltip vocabulary only: black ground, bronze and gold edges, the game’s serif, rarity colours, mod blue.','<b>Readable over chaos.</b> A solid panel. Try the Bright scene: nothing on the card depends on what is behind it.','<b>Standard controls.</b> Checkboxes, tabs, selects, buttons. The game lends the type, palette and density, never the controls.','<b>Nothing hidden.</b> A listing left out of the verdict is named. A danger level is always a word.','<b>A changed price stays marked.</b> After Search again, the old range stays beside the new one, struck through, until the next check.'])}</div>
   <div class="box"><h4>Try this</h4>${ul(['Round 2, rare item: find the hollow mark on the far left of the price axis. That is the 6-day-old listing the verdict leaves out.','Round 2, rare item: press Change, tick Cold Resistance, Search again. The range moves and the old one stays marked.','Any direction, price sheet: type “orb” in the filter, then switch to Runes.','Switch to Bright scene and reread each card.','Use the state chips above the card: searching, no listings, rate limit, error.'])}</div>
-  <div class="box"><h4>After this</h4>${ul(['Your answers to Q2 to Q11 settle the details of the Rail.','Then a plan to build it, with the window change as its own task.'])}</div>`; }
+  <div class="box"><h4>Built</h4>${ul(['Built in plan 0004 (docs/plans/active/0004-rail-redesign.md): verdict and listing ages, league and rates on every tool, stack value, the 528 px overlay, and the four tools on the rail.','Two choices made while building: the rates’ age shows in the status line only once it passes the 15-minute refresh, and the currency letters E, D and C stay in the backend’s text while the overlay draws the coins.','Still to check in the game: the whole overlay drawing at 528 px over a fullscreen game.'])}</div>`; }
 function fmapHTML(){ const rows = [
   ['Price verdict','None. Read the listings.','Range in the header plate, plus the price axis','Range, plus the price axis','Range, top of the right pane','Frontend only'],
   ['Stale listing guard','None. It sets the low end of the spread.','Left out and named','Left out, shown as a hollow mark','Left out and named','Frontend only'],

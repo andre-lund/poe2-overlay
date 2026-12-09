@@ -4,41 +4,59 @@ The overlay borrows PoE2's item-tooltip vocabulary so it reads as part of the ga
 not a desktop app (see PRODUCT.md). All tokens live as CSS custom properties on
 `.overlay-root` in `src/App.vue`.
 
-![The four card states over a mock game scene](docs/theme-preview.png)
-_(regenerate: rebuild, then screenshot the preview harness — a static page reusing the
-built scoped CSS with sample data for each state)_
+![The four tools of the Rail layout over a mock game scene](docs/theme-preview.png)
+_(regenerate: `npm run build`, serve `dist/` with a stand-in for the Tauri bridge
+(`window.__TAURI_INTERNALS__` answering commands with sample payloads in the real
+shapes), screenshot each tool at 528×640 and join them side by side)_
+
+## Layout
+
+The **Rail** (plan 0004, design deck round 2): one 528×640 framed panel. A 58px tool
+rail on the left switches between four tools (Price, Sheet, Waystone, Regex) and holds
+Hide at the bottom. The active tool shows a header plate and a body that scrolls; a
+status line at the bottom carries the league picker and the div and chaos rates on
+every tool. A price check opens Price, a waystone opens Waystone, `Ctrl+Alt+F` opens
+Sheet; each tool keeps its last content while another is shown.
 
 ## Theme
 
-Dark, warm, near-black glass with bronze/gold chrome. The panel sits over a bright
-game scene, so backgrounds are solid (a translucent panel washed out — T3/ADR-0003)
-and text contrast is kept ≥ 4.5:1.
+Dark, warm, near-black with bronze/gold chrome. The panel sits over a bright game
+scene, so backgrounds are solid (a translucent panel washed out — T3/ADR-0003) and
+text contrast is kept ≥ 4.5:1.
 
 ## Color palette
 
 | Token | Value | Role |
 |---|---|---|
-| `--bg` | `#0c0a07` | panel body (solid; header fades from `#141008`) |
-| `--bg-raised` | `#171207` | inputs, selects, kbd chips, close button |
-| `--edge` | `#574a2c` | primary bronze border |
-| `--edge-dim` | `#3d331e` | quiet borders (inputs, chips, scrollbar thumb) |
-| `--edge-hi` | `#8a7444` | hover/focus border, checkbox accent |
-| `--ink` | `#d6cbb2` | body text |
-| `--ink-dim` | `#9a8d70` | secondary text, labels |
-| `--gold` | `#c8aa6d` | PoE gold: spread, section titles, regex text |
-| `--gold-bright` | `#e8d5a0` | headers, prices, button text |
+| `--bg` | `#0c0a07` | panel body, under a faint noise texture |
+| `--bg2` | `#120e08` | inset strips (the Currency sheet's rates) |
+| `--raised` | `#1b150b` | inputs, selects, checkboxes, kbd chips |
+| `--edge` | `#5d4f2e` | primary bronze border, rail selection |
+| `--edge-dim` | `#3d331e` | quiet borders (inputs, chips, rail and status edges) |
+| `--edge-hi` | `#9a8350` | hover/focus border, corner brackets, ticked checkbox |
+| `--ink` | `#dcd2ba` | body text |
+| `--ink-dim` | `#a39676` | secondary text, labels, unticked lines |
+| `--gold` | `#c8aa6d` | section titles, unit letters, regex text |
+| `--gold-hi` | `#ecd9a4` | item name, prices, button text |
+| `--ink-hi` | `#f6ebca` | the verdict, hovered button text |
+| `--chrome` | `#0a0805` | rail and status line, a step darker than the body |
+| `--bronze` | `#3a2f1a → #241c0f` | button and selected-chip gradient |
+| `--mod` | `#a8a8f8` | mod lines (the game's magic-mod blue, lightened) |
 
-Rarity colors (sRGB canon from the game, on the item-name header only): normal
-`#c8c8c8`, magic `#8888ff`, rare `#ffff77`, unique `#af6025`, currency `#aa9e82`.
+Rarity on the header plate (tint + name colour): rare `#3d3711` / `#ffff77`, unique
+`#43240f` / `#e08040`, magic `#1f2350` / `#9a9aff`; normal and currency keep the
+neutral plate. Danger level tints a waystone's plate the same way.
 
-Severity (waystone danger, always paired with a text label): safe `#8fe3a0`,
-caution `#e8c98a`, dangerous `#ff9d5c`, deadly `#ff6b6b`. Error text `#ff8f7d`.
+Severity (waystone danger, always written out; colour only repeats it): safe
+`#8fe3a0`, caution `#e8c98a`, dangerous `#ff9d5c`, deadly `#ff7a7a`. Error text
+`#ff9a8a`.
 
 ## Typography
 
-- `--serif`: `Fontin, "Palatino Linotype", Palatino, Georgia, serif` — body, 15px/1.45.
-- `--smallcaps`: `"Fontin SmallCaps", Fontin, …` — item name (19px), section titles,
-  tabs, buttons, badges. Fontin is the game's own typeface; it is **not
+- `--serif`: `Fontin, "Palatino Linotype", Palatino, Georgia, serif` — body, 15px/1.4,
+  tabular lining numbers; the verdict is 30px bold.
+- `--sc`: `"Fontin SmallCaps", Fontin, …` — item name (20px), rail labels, section
+  titles, tabs, buttons, severity tags, unit letters. Fontin is the game's own typeface; it is **not
   redistributable**, so `packaging/install.sh` fetches it from exljbris into
   `~/.local/share/fonts/fontin/` and the stack degrades to system serifs without it.
 - JetBrains Mono only for regex patterns.
@@ -46,28 +64,42 @@ caution `#e8c98a`, dangerous `#ff9d5c`, deadly `#ff6b6b`. Error text `#ff8f7d`.
 
 ## Components
 
-- **Card frame**: 1px `--edge` border + `box-shadow: 0 0 0 1px #000` outer line +
-  faint gilt inset — the tooltip double-edge idiom. Radius 3px everywhere (PoE UI is
-  squared; no pills).
-- **Header plate**: a full-bleed darker band (`#221a10 → #14100a`, negative margins
-  into the card padding) carrying the centered item name — PoE2's tooltip header
-  strip. Rare/unique names stack on two lines (name over base type, `.name-base`);
-  the frontend splits the backend's `"Name (Base Type)"`. Closed by a gilt separator
-  with a centered dot ornament (`.head::after`, layered radial + linear gradients).
-- **Mod text**: stat filter lines use the game's magic-mod blue (`#a8a8f8`,
-  lightened for small-size contrast); base properties stay parchment — mirroring how
-  a real tooltip separates mods from item fields.
-- **Severity badges**: colored text + matching translucent border on a dark plate
-  (the map-mod idiom), never a filled color pill.
+- **Frame**: 1px `--edge` border + `box-shadow: 0 0 0 1px #000` outer line + faint
+  gilt inset, with 14px gilt corner brackets drawn 3px inside. Squared corners (PoE UI
+  has no rounding; no pills).
+- **Tool rail**: icon over a small-caps label; the active tool gets a bronze-framed
+  gradient tile.
+- **Header plate**: a full-width band carrying the centred item name (rare/unique:
+  name over base type, split from the backend's `"Name (Base Type)"`), tinted by
+  rarity or danger level, closed by a gilt rule with a diamond. The verdict sits in
+  the plate, so the answer is the first thing read.
+- **Price marks**: a number, a small coin (gold ex, silver div, olive c) and the unit
+  players write. The backend keeps its `E`/`D`/`C` display letters; the frontend draws
+  the coin and unit, and leaves other currencies as text.
+- **Verdict**: the range of the cheapest listings that are not stale (30px bold),
+  the listing count, and a caution-coloured line naming what was left out as stale.
+  After "Search again" the previous range stays beside it, struck through.
+- **Price axis**: an SVG of the fetched listings on a log scale, the verdict range
+  bracketed and labelled with the plate's own text. Bright marks were listed within
+  12 h, dim ones within 3 days; older marks are hollow and caution-ringed, so a stale
+  listing reads by shape as well as colour.
+- **Filter sentence**: the active filters folded into one line ("Matching 5 of 11
+  lines: …", mods in `--mod`), with Change/Done opening the item lines in place:
+  squared custom checkboxes, a kind label on identity lines, one bound field per
+  range line (min, or max for a reduced mod).
+- **Listings**: two columns, five rows; stale listings in caution with "stale".
 - **Buttons**: bronze-framed dark gradient (`#3a2f1a → #241c0f`), small-caps gold
-  text; hover brightens the border and adds a faint gold glow. Same vocabulary for
-  the requery button and active category chips.
-- **Listings**: hairline `rgba(200,170,109,.12)` row separators; the cheapest
-  (first) price is one step larger — the glanceable verdict.
-- **Empty state**: teaches the three hotkeys with `kbd` chips.
+  text; the quiet variant (Change, Copy) is border-only.
+- **Status line**: league select, `1 div = … ex`, `1 chaos = … ex`; the rates' age
+  shows only once it passes the 15-minute refresh (poe.ninja stopped answering).
+- **Severity tags**: the level written in small caps in its colour, with a matching
+  border, on a dark plate (the map-mod idiom).
 
 ## Motion
 
-State-only: a 1.2s opacity pulse on "Searching market…", 150ms border/color
-transitions on hover. Both disabled under `prefers-reduced-motion`. Nothing
+State-only: a 1.2s opacity pulse on loading text, 150ms border/color transitions on
+buttons, and a dimmed (45%) verdict, axis and listings while a requery runs. The dim
+is the one place text drops under 4.5:1, on purpose: those prices are about to be
+replaced (PRODUCT.md). The pulse and the transitions are off under
+`prefers-reduced-motion`. Nothing
 decorative — WebKitGTK repaint cost is a real constraint (ADR-0003).

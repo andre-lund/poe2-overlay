@@ -38,12 +38,14 @@ the game, not into a generic desktop app.
   colors, gold-on-black, tooltip separators) so zero learning is needed.
 - **Readable over chaos.** Solid dark backdrops, high contrast text; the game scene
   behind is the enemy of legibility.
-- **Glanceable verdicts.** Price, spread, danger level land in the first second;
-  detail (filters, listings, ages) is secondary.
+- **Glanceable verdicts.** One price range and the danger level land in the first
+  second, in the header plate; detail (price axis, listings, ages) sits below it, and
+  the search filters stay folded into one sentence until asked for.
 - **Never fight the game.** No keyboard stealing, no input traps, no decoration that
   costs frame time (WebKitGTK repaints are a real constraint — ADR-0003).
 
 ## Accessibility & Inclusion
 
-Body text ≥ 4.5:1 against the panel; danger severity never encoded by color alone
-(label text always present). Reduced-motion honored for any animation.
+Body text ≥ 4.5:1 against the panel; the one exception is the brief dim on prices a
+running requery is about to replace, which marks them as stale. Danger severity never
+encoded by color alone (label text always present). Reduced-motion honored for any animation.

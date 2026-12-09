@@ -48,3 +48,36 @@ against a build-agnostic ruleset and emits a danger verdict (`price-check-danger
 ADR-0005) — a [`DangerLevel`] (Safe/Caution/Dangerous/Deadly) plus the matched
 dangers — instead of pricing. Local, instant, zero GGG quota.
 _Avoid_: "price" for a waystone; "mod roll" for the danger flags.
+
+**Rail**:
+The overlay's layout since plan 0004: one panel with a tool rail on the left (Price,
+Sheet, Waystone, Regex), the active tool's header plate and body, and the status line
+at the bottom. Each tool keeps its last content while another is shown.
+_Avoid_: "tabs" for the tools; "window" for the panel (see **Overlay**).
+
+**Price verdict**:
+The one price range a gear price check leads with: listings under 60% of the median
+are left out as **stale**, then the range of the cheaper half of the rest
+(`trade::verdict`). Distinct from the **danger verdict** of a danger-check.
+_Avoid_: "verdict" alone where the two could be confused; "estimate", "value".
+
+**Stale listing**:
+A listing the price verdict leaves out for being priced under 60% of the median —
+usually an old or bait listing. Always named under the verdict, never silently
+dropped. (Not the same as a listing's age, which the price axis shows.)
+
+**Price axis**:
+The SVG under the price verdict: every fetched listing as a mark on a log price
+scale, the verdict range bracketed, the mark's fill showing the listing's age.
+
+**Market / status line**:
+`Market` is the league, the league list, and poe.ninja's div and chaos rates for that
+league, with their age; the **status line** at the foot of every tool shows it, with
+the league picker. Rates are absent until poe.ninja answers — the built-in seed rates
+are never shown as market rates.
+
+**Stack value**:
+What the copied stack of a bulk item is worth: the unit price times the count from the
+copy's `Stack Size` line (`StackValue`, on bulk results only).
+_Avoid_: "bulk value" (**Bulk** is the pricing path, not an amount).
+

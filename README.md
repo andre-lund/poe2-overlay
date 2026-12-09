@@ -10,30 +10,40 @@ Wayland where the X11-based overlays (Exiled-Exchange-2, awakened-poe-trade) fai
 > `docs/plans/archive/0001-mvp-price-check-overlay.md`). The overlay wears PoE2's own
 > tooltip look (Fontin, bronze/gold, rarity colors — see `DESIGN.md` and
 > `docs/theme-preview.png`) with on-demand keyboard focus for the typed filters
-> (ADR-0007).
+> (ADR-0007). The Rail redesign (plan `docs/plans/active/0004-rail-redesign.md`) is
+> built but not yet checked in-game.
+
+![The four tools of the overlay](docs/theme-preview.png)
 
 ## What it does
 
-Three hotkeys, all forwarded to one warm background instance (KDE global shortcuts):
+Three hotkeys, all forwarded to one warm background instance (KDE global shortcuts).
+The overlay is one panel with a tool rail (Price, Sheet, Waystone, Regex) and a status
+line carrying the league picker and the div and chaos rates on every tool.
 
 - **`Ctrl+Alt+D` — price check.** Hover an item, press the key: the overlay copies it,
-  parses the item text, and prices it — gear via a GGG trade2 search+fetch (per-stat
-  filter toggles, editable min/max, league selector, explicit requery), currency and
-  bulk via poe.ninja (zero GGG quota). Self-throttles against GGG's `X-Rate-Limit`
-  headers so a mashed hotkey can't get you IP-banned.
+  parses the item text, and prices it — gear via a GGG trade2 search+fetch, currency and
+  bulk via poe.ninja (zero GGG quota). Gear leads with one price range: listings under
+  60% of the median are left out as stale (and named), and the range of the cheaper
+  half of the rest is the verdict, drawn over every listing on a price axis. The search
+  filters fold into one sentence; Change opens the item lines (toggles, editable
+  bounds) for an explicit "Search again". A currency check also values the whole
+  copied stack. Self-throttles against GGG's `X-Rate-Limit` headers so a mashed hotkey
+  can't get you IP-banned.
 - **`Ctrl+Alt+D` over a Waystone — danger check.** A waystone yields a danger verdict
   instead of a price: a Safe/Caution/Dangerous/Deadly rating with the specific map mods
-  that earned it, from a keyword ruleset grounded in the live PoE2 mod surface. Local,
-  instant, no GGG quota.
+  that earned it (and a count of the rest), from a keyword ruleset grounded in the live
+  PoE2 mod surface. Local, instant, no GGG quota.
 - **`Ctrl+Alt+F` — price sheet.** A browsable poe.ninja catalogue for the reward panels
   the game won't let you copy from (runes, uncut/lineage gems, currency, fragments,
   essences, uniques, tablets…), grouped under General / Equipment / Atlas tabs with a
   client-side filter. One round-trip per category switch.
 - **`Ctrl+Alt+X` — panic hide.** Guaranteed compositor-level escape that dismisses the
-  overlay (also `✕` / `Esc`).
+  overlay (also the rail's Hide / `Esc`).
 
-A regex stash/vendor cheat-sheet (clipboard-write) is built but **dormant** — its
-`Ctrl+Alt+F` slot now serves the price sheet; see ADR-0006.
+A regex stash/vendor cheat-sheet (clipboard-write, a Copy button per pattern) has no
+hotkey — its `Ctrl+Alt+F` slot serves the price sheet (ADR-0006) — but is one click
+away on the tool rail.
 
 ## Why this exists / how it works
 
