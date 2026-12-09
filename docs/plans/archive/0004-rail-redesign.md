@@ -1,8 +1,10 @@
 ---
-status: active
+status: done
 created: 2026-12-09
 updated: 2026-12-09
+completed: 2026-12-09
 adrs: [4, 5, 6, 7]
+commit refs: [81efed6 (T1, T2, T3, T9), 93c1e5b (T4, T5, T6, T7, T8, T9, T10), 70c40b5 (T11)]
 ---
 
 # Plan: Rail redesign of the overlay

@@ -10,7 +10,7 @@ Wayland where the X11-based overlays (Exiled-Exchange-2, awakened-poe-trade) fai
 > `docs/plans/archive/0001-mvp-price-check-overlay.md`). The overlay wears PoE2's own
 > tooltip look (Fontin, bronze/gold, rarity colors — see `DESIGN.md` and
 > `docs/theme-preview.png`) with on-demand keyboard focus for the typed filters
-> (ADR-0007). The Rail redesign (plan `docs/plans/active/0004-rail-redesign.md`) is
+> (ADR-0007). The Rail redesign (plan `docs/plans/archive/0004-rail-redesign.md`) is
 > built but not yet checked in-game.
 
 ![The four tools of the overlay](docs/theme-preview.png)
