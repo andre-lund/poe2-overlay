@@ -27,8 +27,28 @@ interface BaseProp {
   id: string;
   text: string;
   value: string;
+  min: string;
+  max: string;
   active: boolean;
 }
+// Base properties searched as a numeric range, edited with min/max like a stat row.
+// Mirrors `range_filter` in src-tauri/src/trade/gear.rs.
+const RANGE_PROPS = new Set([
+  "ilvl",
+  "gemLevel",
+  "quality",
+  "sockets",
+  "gem_sockets",
+  "dps",
+  "pdps",
+  "edps",
+  "ar",
+  "ev",
+  "es",
+  "block",
+  "spirit",
+  "map_tier",
+]);
 interface PriceResult {
   status: "success" | "empty" | "rateLimited" | "error";
   item: string;
@@ -129,6 +149,15 @@ function startCountdown(secs: number) {
 }
 
 const hasFilters = computed(() => stats.value.length > 0 || baseProps.value.length > 0);
+
+// Filter rows in tooltip order: identity props (class, base, state flags) with a field
+// label, then the numeric property rows, then the stat lines.
+const optionProps = computed(() => baseProps.value.filter((b) => !RANGE_PROPS.has(b.id)));
+const rangeProps = computed(() => baseProps.value.filter((b) => RANGE_PROPS.has(b.id)));
+
+// A weapon's total DPS under its name (the game tooltip shows none), as the trade
+// search counts it.
+const dpsText = computed(() => baseProps.value.find((b) => b.id === "dps")?.text ?? "");
 
 // Rarity class for the item-name header, PoE2 tooltip colors (rare yellow, unique
 // orange, …). Derived from the echoed base properties; bulk results carry none and
@@ -290,6 +319,11 @@ function propKind(id: string): string {
     case "sockets":
     case "gem_sockets":
       return "Sockets";
+    case "corrupted":
+    case "mirrored":
+    case "sanctified":
+    case "identified":
+      return "State";
     default:
       return "Filter";
   }
@@ -511,6 +545,7 @@ onUnmounted(() => {
             <div>{{ nameParts[0] || "Unrecognized item" }}</div>
             <div v-if="nameParts[1]" class="name-base">{{ nameParts[1] }}</div>
           </div>
+          <div v-if="dpsText" class="name-dps">{{ dpsText }}</div>
           <label v-if="leagues.length" class="league-field">
             <span class="field-label">League</span>
             <div class="select-wrap">
@@ -527,11 +562,18 @@ onUnmounted(() => {
             <span class="filters-hint">Tick the item properties to match in the trade search</span>
           </div>
 
-          <label v-for="bp in baseProps" :key="bp.id" class="row">
+          <label v-for="bp in optionProps" :key="bp.id" class="row">
             <input v-model="bp.active" type="checkbox" :disabled="busy" />
             <span class="fkind">{{ propKind(bp.id) }}</span>
             <span class="ftext">{{ bp.text }}</span>
           </label>
+
+          <div v-for="bp in rangeProps" :key="bp.id" class="row">
+            <input v-model="bp.active" type="checkbox" :disabled="busy" />
+            <span class="ftext" :title="bp.text">{{ bp.text }}</span>
+            <input v-model="bp.min" class="num" placeholder="min" :disabled="busy || !bp.active" />
+            <input v-model="bp.max" class="num" placeholder="max" :disabled="busy || !bp.active" />
+          </div>
 
           <div v-for="(st, i) in stats" :key="st.id + i" class="row stat">
             <input v-model="st.active" type="checkbox" :disabled="busy" />
@@ -739,6 +781,13 @@ body,
   opacity: 0.9;
 }
 
+/* A weapon's total DPS under the name, in the tooltip's property parchment. */
+.name-dps {
+  font-size: 13.5px;
+  text-align: center;
+  color: var(--ink);
+}
+
 /* PoE2 rarity colors on the item name (from the echoed rarity base-property). */
 .name.r-normal {
   color: #c8c8c8;
@@ -885,7 +934,7 @@ body,
   color: #a8a8f8;
 }
 
-.stat .num {
+.row .num {
   flex: none;
   width: 54px;
   padding: 3px 5px;
@@ -897,16 +946,16 @@ body,
   text-align: center;
 }
 
-.stat .num:focus {
+.row .num:focus {
   outline: none;
   border-color: var(--edge-hi);
 }
 
-.stat .num::placeholder {
+.row .num::placeholder {
   color: var(--ink-dim);
 }
 
-.stat .num:disabled {
+.row .num:disabled {
   opacity: 0.4;
 }
 
