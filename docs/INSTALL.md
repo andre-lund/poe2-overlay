@@ -57,10 +57,9 @@ The installer also fetches **Fontin** (exljbris, PoE's UI typeface) into
 redistributable, so it is downloaded from the author's site rather than shipped in this
 repo. Purely cosmetic: the overlay theme falls back to system serifs when it's absent.
 
-> The regex cheat-sheet (T8) is **disabled for now**; its old `Ctrl+Alt+F` key now opens the
-> rune price sheet (T9) — poe.ninja rune prices for the active league, for reward panels the
-> game offers no clipboard copy on. The regex backend + Vue panel are retained, dormant, for
-> an easy restore (ADR-0006).
+> The regex cheat-sheet (T8) has **no hotkey**: its old `Ctrl+Alt+F` key opens the price
+> sheet (T9) — poe.ninja prices for the active league, for reward panels the game offers no
+> clipboard copy on. The cheat-sheet itself is on the overlay's tool rail (plan 0004).
 
 **Why autostart matters (ADR-0002):** the KDE shortcuts launch `poe2-overlay --price-check`,
 and `tauri-plugin-single-instance` forwards that flag to the *already-running* instance.
@@ -100,11 +99,12 @@ env GDK_BACKEND=wayland ~/.local/bin/poe2-overlay &
 ## 5. Use
 
 1. Launch PoE2 (Steam/Proton).
-2. Hover an item, press **Ctrl+Alt+D** — the overlay shows the cheapest listings (or, for
-   a **waystone**, a Safe/Caution/Dangerous/Deadly mod verdict — ADR-0005).
-3. In the price card: pick a **league**, toggle **stat / base filters** and edit min/max,
-   then **Requery**.
-4. **✕** or **Ctrl+Alt+X** dismisses the overlay.
+2. Hover an item, press **Ctrl+Alt+D** — the overlay leads with one price range over the
+   listings (or, for a **waystone**, a Safe/Caution/Dangerous/Deadly mod verdict —
+   ADR-0005).
+3. **Change** opens the search's item lines: toggle them and edit their bounds, then
+   **Search again**. The **league** picker is in the status line at the bottom.
+4. **Hide** on the tool rail, **Esc** or **Ctrl+Alt+X** dismisses the overlay.
 
 Currency/stackables price instantly via poe.ninja (no GGG quota); gear/waystones hit the
 GGG trade2 API, which self-throttles on its rate-limit headers (ADR-0004).
@@ -121,17 +121,27 @@ GGG trade2 API, which self-throttles on its rate-limit headers (ADR-0004).
   `KWIN_DRM_NO_DIRECT_SCANOUT=1` in the game's launch env (ADR-0001 / plan notes).
 - **Item copy disabled** → `/dev/uinput` not writable (step 3); the app logs
   `cannot open /dev/uinput`.
+- **League rollover** → the status line names the league in use. The overlay picks the
+  challenge league by name; while the league list has none (between leagues) it
+  re-checks every 10 minutes, so a warm instance moves to a new league on its own. A
+  list that still names a challenge league is kept for 24 hours, so if one league ends
+  and the next starts while the overlay runs, restart it:
+  `pkill -x poe2-overlay; env GDK_BACKEND=wayland ~/.local/bin/poe2-overlay &`. A league
+  picked by hand in the status line is dropped once it leaves the list.
+- **No rates in the status line** → poe.ninja has no data for the league yet (the first
+  hours of a new league). Prices convert with built-in seed rates meanwhile, and a
+  currency check poe.ninja can't price falls back to a trade2 search.
 
 ## Uninstall
 
 ```fish
 rm -f ~/.local/bin/poe2-overlay \
-      ~/.local/share/applications/poe2-overlay-{pricecheck,hide,regex}.desktop \
+      ~/.local/share/applications/poe2-overlay-{pricecheck,hide,runes}.desktop \
       ~/.config/autostart/poe2-overlay.desktop \
       ~/.local/share/icons/hicolor/128x128/apps/io.olund.poe2overlay.png
 kwriteconfig6 --file kglobalshortcutsrc --group services --group poe2-overlay-pricecheck.desktop --key _launch --delete
 kwriteconfig6 --file kglobalshortcutsrc --group services --group poe2-overlay-hide.desktop --key _launch --delete
-kwriteconfig6 --file kglobalshortcutsrc --group services --group poe2-overlay-regex.desktop --key _launch --delete
+kwriteconfig6 --file kglobalshortcutsrc --group services --group poe2-overlay-runes.desktop --key _launch --delete
 # then re-login. Remove the udev rule too if you added it:
 #   sudo rm -f /etc/udev/rules.d/99-poe2-overlay-uinput.rules
 ```

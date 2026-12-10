@@ -6,12 +6,13 @@ the hovered item, and prices it against the GGG trade2 API + poe.ninja — the s
 job the Windows-only Overwolf "PoE Overlay II" does, but built for native KWin
 Wayland where the X11-based overlays (Exiled-Exchange-2, awakened-poe-trade) fail.
 
-> Status: **working — all features user-verified in-game** (T1–T11, plan archived at
-> `docs/plans/archive/0001-mvp-price-check-overlay.md`). The overlay wears PoE2's own
-> tooltip look (Fontin, bronze/gold, rarity colors — see `DESIGN.md` and
+> Status: **working — user-verified in-game**: the MVP (plan
+> `docs/plans/archive/0001-mvp-price-check-overlay.md`), the Rail redesign (plan
+> `docs/plans/archive/0004-rail-redesign.md`) and the 1.0 pricing depth built so far
+> (plan `docs/plans/active/0003-1.0-launch-pricing-depth.md`). The overlay wears PoE2's
+> own tooltip look (Fontin, bronze/gold, rarity colors — see `DESIGN.md` and
 > `docs/theme-preview.png`) with on-demand keyboard focus for the typed filters
-> (ADR-0007). The Rail redesign (plan `docs/plans/archive/0004-rail-redesign.md`) is
-> built but not yet checked in-game.
+> (ADR-0007).
 
 ![The four tools of the overlay](docs/theme-preview.png)
 
@@ -27,9 +28,13 @@ line carrying the league picker and the div and chaos rates on every tool.
   60% of the median are left out as stale (and named), and the range of the cheaper
   half of the rest is the verdict, drawn over every listing on a price axis. The search
   filters fold into one sentence; Change opens the item lines (toggles, editable
-  bounds) for an explicit "Search again". A currency check also values the whole
-  copied stack. Self-throttles against GGG's `X-Rate-Limit` headers so a mashed hotkey
-  can't get you IP-banned.
+  bounds) for an explicit "Search again". Weapons and armour are also searched on their
+  properties — total DPS (shown under the item name), armour, evasion, energy shield,
+  block, spirit, corrupted state — normalized to 20% quality the way trade2 indexes
+  them. A currency check also values the whole copied stack; Divine and Exalted Orbs
+  are priced against each other (a divine in exalts, an exalt as a fraction of a
+  divine). Self-throttles against GGG's `X-Rate-Limit` headers so a mashed hotkey can't
+  get you IP-banned.
 - **`Ctrl+Alt+D` over a Waystone — danger check.** A waystone yields a danger verdict
   instead of a price: a Safe/Caution/Dangerous/Deadly rating with the specific map mods
   that earned it (and a count of the rest), from a keyword ruleset grounded in the live
@@ -37,13 +42,18 @@ line carrying the league picker and the div and chaos rates on every tool.
 - **`Ctrl+Alt+F` — price sheet.** A browsable poe.ninja catalogue for the reward panels
   the game won't let you copy from (runes, uncut/lineage gems, currency, fragments,
   essences, uniques, tablets…), grouped under General / Equipment / Atlas tabs with a
-  client-side filter. One round-trip per category switch.
+  client-side filter; the Currency tab leads with the div / chaos / ex rates. One
+  round-trip per category switch.
 - **`Ctrl+Alt+X` — panic hide.** Guaranteed compositor-level escape that dismisses the
   overlay (also the rail's Hide / `Esc`).
 
 A regex stash/vendor cheat-sheet (clipboard-write, a Copy button per pattern) has no
 hotkey — its `Ctrl+Alt+F` slot serves the price sheet (ADR-0006) — but is one click
 away on the tool rail.
+
+The league follows the current challenge league by name, and a warm overlay picks up a
+new league on its own (see "League rollover" in `docs/INSTALL.md`); the status line's
+picker overrides it.
 
 ## Why this exists / how it works
 

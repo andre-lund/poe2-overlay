@@ -76,6 +76,24 @@ league, with their age; the **status line** at the foot of every tool shows it, 
 the league picker. Rates are absent until poe.ninja answers — the built-in seed rates
 are never shown as market rates.
 
+**Property filter**:
+A trade2 search filter built from the item's property block rather than its mod
+lines: total, physical and elemental DPS, armour, evasion, energy shield, block,
+spirit, the waystone tier, and the Corrupted / Mirrored / Sanctified / Unidentified
+state (`property_filters` in `trade/gear.rs`, carried as a `BaseProp` with optional
+min/max). DPS and armour/evasion/ES are normalized to 20% quality, as trade2 indexes
+them. Total DPS, the corrupted state and the waystone tier are on by default; the rest
+are offered off.
+_Avoid_: "stat" for a property (a **stat** is a mod line).
+
+**Rate source**:
+Where the rates that convert prices between ex, div and chaos come from: poe.ninja's
+Currency exchange overview for the active league, refreshed every 15 minutes. Until
+poe.ninja answers for the league — a new league's first hours — built-in seed rates
+convert prices and the status line shows no rates. GGG's Currency Exchange digest is
+planned as a second source (plan 0003 T6).
+_Avoid_: "exchange" for the trade2 gear search (see **Bulk vs gear**).
+
 **Stack value**:
 What the copied stack of a bulk item is worth: the unit price times the count from the
 copy's `Stack Size` line (`StackValue`, on bulk results only).
