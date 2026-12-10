@@ -128,9 +128,12 @@ GGG trade2 API, which self-throttles on its rate-limit headers (ADR-0004).
   and the next starts while the overlay runs, restart it:
   `pkill -x poe2-overlay; env GDK_BACKEND=wayland ~/.local/bin/poe2-overlay &`. A league
   picked by hand in the status line is dropped once it leaves the list.
-- **No rates in the status line** → poe.ninja has no data for the league yet (the first
-  hours of a new league). Prices convert with built-in seed rates meanwhile, and a
-  currency check poe.ninja can't price falls back to a trade2 search.
+- **`GGG` next to the rates** → poe.ninja has no data for the league yet (the first hours
+  of a new league), so the rates come from GGG's hourly Currency Exchange digest. It
+  covers completed hours only, so it trails the market by up to a few hours.
+- **No rates in the status line** → neither poe.ninja nor GGG's digest has trades for
+  the league yet (its first hour). Prices convert with built-in seed rates meanwhile, and
+  a currency check poe.ninja can't price falls back to a trade2 search.
 
 ## Uninstall
 

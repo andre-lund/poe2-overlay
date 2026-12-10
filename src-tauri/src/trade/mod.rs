@@ -13,6 +13,7 @@
 //! the trade2 search+fetch. [`Pricing`] is the warm-client + cache state held in
 //! Tauri state and drives [`Pricing::price`].
 
+mod exchange;
 mod gear;
 mod ninja;
 mod parse;
@@ -219,12 +220,25 @@ pub struct PriceResult {
 pub struct Market {
     pub league: String,
     pub leagues: Vec<String>,
-    /// Exalts per Divine Orb and per Chaos Orb from poe.ninja for this league; `None`
-    /// while only the built-in seed rates are loaded (poe.ninja has not answered).
+    /// Exalts per Divine Orb and per Chaos Orb for this league; `None` while only the
+    /// built-in seed rates are loaded (no rate source has answered).
     pub divine: Option<f64>,
     pub chaos: Option<f64>,
     /// Whole minutes since the rates were fetched.
     pub rates_age_mins: Option<u64>,
+    /// Where the rates came from; `None` with the seeds.
+    pub rates_source: Option<RateSource>,
+}
+
+/// Where the live exchange rates came from (plan 0003 T6).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RateSource {
+    /// poe.ninja's Currency exchange overview, refreshed every 15 minutes.
+    Ninja,
+    /// GGG's hourly Currency Exchange digest, used when poe.ninja has no rates for the
+    /// league (a new league's first hours).
+    Exchange,
 }
 
 /// What the copied stack of a bulk item is worth (plan 0004 T3).
@@ -484,6 +498,11 @@ struct Caches {
     /// League the cached `rates` were fetched for — exchange rates are league-specific,
     /// so switching league (T5 selector) must refetch even within the TTL.
     rates_league: Option<String>,
+    /// Where `rates` came from; `None` while they are the seeds.
+    rates_source: Option<RateSource>,
+    /// GGG Currency Exchange digests by hour. A completed hour never changes, so each is
+    /// fetched once and kept while it is among the recent hours.
+    digests: HashMap<u64, exchange::Digest>,
 }
 
 /// League-agnostic fallback exchange rates (exalt-equivalents) — used at startup and
@@ -513,6 +532,8 @@ impl Default for Caches {
             rates: seeded_rates(),
             rates_at: None,
             rates_league: None,
+            rates_source: None,
+            digests: HashMap::new(),
         }
     }
 }
@@ -527,13 +548,15 @@ pub(crate) struct CacheSnapshot {
     /// The league actually queried — the user override if it is a current league,
     /// otherwise the first fetched league (current challenge league).
     pub league: String,
-    /// Age of `rates` when they came from poe.ninja for `league`; `None` while they are
-    /// the built-in seeds.
+    /// Age of `rates` when they came from a rate source for `league`; `None` while they
+    /// are the built-in seeds.
     pub rates_age: Option<Duration>,
+    /// Where `rates` came from; `None` with the seeds.
+    pub rates_source: Option<RateSource>,
 }
 
 impl CacheSnapshot {
-    /// Exalts per Divine Orb: poe.ninja's rate, or the seed until it answers.
+    /// Exalts per Divine Orb: the live rate, or the seed until a rate source answers.
     pub fn divine(&self) -> f64 {
         self.rates.get("divine").copied().unwrap_or(SEED_DIVINE_EXALTS)
     }
@@ -548,6 +571,15 @@ impl CacheSnapshot {
             divine: live("divine"),
             chaos: live("chaos"),
             rates_age_mins: self.rates_age.map(|a| a.as_secs() / 60),
+            rates_source: self.rates_age.and(self.rates_source),
+        }
+    }
+
+    /// The age text of a bulk price taken from the cached rates.
+    pub fn rates_label(&self) -> &'static str {
+        match self.rates_source {
+            Some(RateSource::Exchange) if self.rates_age.is_some() => "GGG exchange avg",
+            _ => "poe.ninja avg",
         }
     }
 }
@@ -617,7 +649,7 @@ impl Pricing {
         // gated). Waystones are bulk-classed but priced as gear, so they fall through.
         if item.is_bulk && !item.name.to_lowercase().contains("waystone") {
             if let Some(listing) =
-                ninja::price_bulk(&self.client, &league, item, &snapshot.rates).await
+                ninja::price_bulk(&self.client, &league, item, &snapshot.rates, snapshot.rates_label()).await
             {
                 return bulk_result(item, &snapshot, listing);
             }
@@ -713,7 +745,7 @@ impl Pricing {
 
         if item.is_bulk && !item.name.to_lowercase().contains("waystone") {
             if let Some(listing) =
-                ninja::price_bulk(&self.client, &lg, &item, &snapshot.rates).await
+                ninja::price_bulk(&self.client, &lg, &item, &snapshot.rates, snapshot.rates_label()).await
             {
                 return bulk_result(&item, &snapshot, listing);
             }
@@ -795,13 +827,25 @@ impl Pricing {
         // Refetch exchange rates when stale OR when the league changed (rates are
         // league-specific). On success, replace wholesale — merging would leave the
         // previous league's values for currencies absent from the new overview.
+        // poe.ninja first; when it has nothing for this league and we hold no poe.ninja
+        // rates for it, GGG's hourly exchange digest (plan 0003 T6).
         let rates_stale = c.rates_at.is_none_or(|at| at.elapsed() >= RATES_TTL);
         let league_changed = c.rates_league.as_deref() != Some(league.as_str());
         if rates_stale || league_changed {
-            if let Some(rates) = ninja::fetch_exchange_rates(&self.client, &league).await {
+            let mut fetched = ninja::fetch_exchange_rates(&self.client, &league)
+                .await
+                .map(|r| (r, RateSource::Ninja));
+            if fetched.is_none() && (league_changed || c.rates_source != Some(RateSource::Ninja)) {
+                fetched = self
+                    .exchange_rates(&mut c, &league)
+                    .await
+                    .map(|r| (r, RateSource::Exchange));
+            }
+            if let Some((rates, source)) = fetched {
                 c.rates = rates;
                 c.rates_at = Some(Instant::now());
                 c.rates_league = Some(league.clone());
+                c.rates_source = Some(source);
             } else if league_changed {
                 // Refetch failed for a *different* league — never serve the prior
                 // league's ratios as this one. Drop to neutral seeds and leave rates_at
@@ -809,6 +853,7 @@ impl Pricing {
                 c.rates = seeded_rates();
                 c.rates_at = None;
                 c.rates_league = Some(league.clone());
+                c.rates_source = None;
             }
         }
 
@@ -823,7 +868,29 @@ impl Pricing {
             leagues,
             league,
             rates_age,
+            rates_source: c.rates_source,
         }
+    }
+
+    /// Rates for `league` from the last few hourly Currency Exchange digests, fetching
+    /// only the hours not cached yet. `None` when the league has no Divine/Exalted trades
+    /// in them.
+    async fn exchange_rates(&self, c: &mut Caches, league: &str) -> Option<HashMap<String, f64>> {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .ok()?
+            .as_secs();
+        let hours = exchange::recent_hours(now);
+        c.digests.retain(|h, _| hours.contains(h));
+        for &h in &hours {
+            if let std::collections::hash_map::Entry::Vacant(e) = c.digests.entry(h) {
+                if let Some(d) = exchange::fetch_digest(&self.client, h).await {
+                    e.insert(d);
+                }
+            }
+        }
+        let digests: Vec<&exchange::Digest> = hours.iter().filter_map(|h| c.digests.get(h)).collect();
+        exchange::rates_from_digests(&digests, league)
     }
 
     /// The league to query: the user override if it is one of the current leagues,
@@ -1032,6 +1099,7 @@ mod payload_tests {
             leagues: vec!["Standard".into(), "Hardcore".into()],
             league: "Standard".into(),
             rates_age: live.then(|| Duration::from_secs(4 * 60 + 30)),
+            rates_source: live.then_some(RateSource::Ninja),
         }
     }
 

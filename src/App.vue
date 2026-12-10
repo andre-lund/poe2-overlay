@@ -48,9 +48,10 @@ interface Verdict {
 interface Market {
   league: string;
   leagues: string[];
-  divine: number | null; // exalts per Divine Orb; null = no poe.ninja rates
+  divine: number | null; // exalts per Divine Orb; null = no live rates yet
   chaos: number | null; // exalts per Chaos Orb
   ratesAgeMins: number | null;
+  ratesSource: "ninja" | "exchange" | null; // poe.ninja, or GGG's hourly exchange digest
 }
 interface StackValue {
   count: number;
@@ -384,9 +385,15 @@ const ratesAge = computed(() => {
   const m = market.value?.ratesAgeMins;
   return m ? `${m} min ago` : "just now";
 });
-// Rates refresh every 15 minutes when used (RATES_TTL); older means poe.ninja stopped
+// Rates refresh every 15 minutes when used (RATES_TTL); older means the source stopped
 // answering, which is the only time the age is worth the space.
 const ratesOld = computed(() => (market.value?.ratesAgeMins ?? 0) > 15);
+// GGG's digest covers completed hours only, so its rates are up to a few hours old.
+const ratesTitle = computed(() =>
+  market.value?.ratesSource === "exchange"
+    ? `Rates from GGG's Currency Exchange (last 3 hours; poe.ninja has none for this league yet), fetched ${ratesAge.value}`
+    : `Rates from poe.ninja, fetched ${ratesAge.value}`,
+);
 
 const chaosValue = computed(() => {
   const r = result.value;
@@ -993,11 +1000,12 @@ onUnmounted(() => {
             </select>
           </span>
           <template v-if="market?.divine && market.chaos">
-            <span :title="`Rates from poe.ninja, fetched ${ratesAge}`">1 div = <Price :text="`${num(market.divine)} E`" /></span>
-            <span :title="`Rates from poe.ninja, fetched ${ratesAge}`">1 chaos = <Price :text="`${num(market.chaos)} E`" /></span>
+            <span :title="ratesTitle">1 div = <Price :text="`${num(market.divine)} E`" /></span>
+            <span :title="ratesTitle">1 chaos = <Price :text="`${num(market.chaos)} E`" /></span>
+            <span v-if="market.ratesSource === 'exchange'" class="old" :title="ratesTitle">GGG</span>
             <span v-if="ratesOld" class="old">rates {{ ratesAge }}</span>
           </template>
-          <span v-else-if="market">No rates from poe.ninja yet</span>
+          <span v-else-if="market">No rates yet</span>
         </footer>
       </div>
     </div>

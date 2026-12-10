@@ -1023,6 +1023,7 @@ mod tests {
             leagues: vec!["Standard".into()],
             league: "Standard".into(),
             rates_age: Some(std::time::Duration::from_secs(60)),
+            rates_source: Some(crate::trade::RateSource::Ninja),
         };
         let r = result("x", "Standard", PriceStatus::Empty, None, Vec::new(), Vec::new(), Vec::new(), &snap);
         assert_eq!(r.market, Some(snap.market()));

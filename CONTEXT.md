@@ -88,10 +88,12 @@ _Avoid_: "stat" for a property (a **stat** is a mod line).
 
 **Rate source**:
 Where the rates that convert prices between ex, div and chaos come from: poe.ninja's
-Currency exchange overview for the active league, refreshed every 15 minutes. Until
-poe.ninja answers for the league — a new league's first hours — built-in seed rates
-convert prices and the status line shows no rates. GGG's Currency Exchange digest is
-planned as a second source (plan 0003 T6).
+Currency exchange overview for the active league, refreshed every 15 minutes. When
+poe.ninja has no rates for the league — a new league's first hours — GGG's hourly
+Currency Exchange digest takes over: the last three completed hours, each orb valued
+through its Divine Orb market (`trade/exchange.rs`). The status line marks it `GGG`.
+Until either answers, built-in seed rates convert prices and the status line shows no
+rates.
 _Avoid_: "exchange" for the trade2 gear search (see **Bulk vs gear**).
 
 **Stack value**:

@@ -201,6 +201,7 @@ pub async fn price_bulk(
     league: &str,
     item: &ParsedItem,
     rates: &HashMap<String, f64>,
+    rates_label: &str,
 ) -> Option<Listing> {
     let name_lower = item.name.to_lowercase();
     let ninja_id = CURRENCY_MAP
@@ -210,6 +211,8 @@ pub async fn price_bulk(
         .unwrap_or_else(|| name_lower.replace(' ', "-").replace('\'', ""));
 
     let mut exalt_val = rates.get(&ninja_id).copied();
+    // The cached rates may be GGG's exchange digest; a category probe is poe.ninja.
+    let mut age = rates_label;
 
     // Not in the Currency cache — probe the relevant category overview(s). Like every
     // overview in this API, per-category `primaryValue` is denominated in the primary
@@ -236,6 +239,7 @@ pub async fn price_bulk(
                 if line.id == ninja_id || line.name.to_lowercase() == name_lower {
                     if let Some(v) = line.primary_value {
                         exalt_val = Some(v * body.exalts_per_primary(rates));
+                        age = "poe.ninja avg";
                         break 'outer;
                     }
                 }
@@ -249,7 +253,7 @@ pub async fn price_bulk(
     Some(Listing {
         display: currency_display(&ninja_id, exalt_val, divine),
         exalt_val,
-        age: "poe.ninja avg".to_string(),
+        age: age.to_string(),
         age_hours: None,
     })
 }
