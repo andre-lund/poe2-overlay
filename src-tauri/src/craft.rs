@@ -38,6 +38,7 @@ mod tests {
     use crate::trade::parse_item;
     use item_engine::convert::{build, Sources};
     use item_engine::state::{Block, Slots};
+    use item_engine::wish::{Need, Slot, SlotList};
     use item_engine::{item_state, ItemState, ModTable, StateError};
 
     fn sample(path: &str) -> String {
@@ -101,6 +102,27 @@ mod tests {
         // Item level 81 reaches chaos resistance T1 (required level 81) and life T1.
         assert_eq!(s.reach["ChaosResistance"].best, Some(1));
         assert_eq!(s.reach["IncreasedLife"].best, Some(1));
+    }
+
+    #[test]
+    fn worn_buckler_seeds_the_off_hand_list_at_its_tiers() {
+        let copy = include_str!("trade/fixtures/buckler_doom_bastion.txt");
+        assert_eq!(Slot::for_class(&parse_item(copy).unwrap().item_class), Some(Slot::OffHand));
+        let mut list = SlotList::default();
+        assert!(list.seed(&state(copy).unwrap()).is_empty());
+        let seeded: Vec<(&str, Need, Option<u32>)> =
+            list.entries.iter().map(|e| (e.family.as_str(), e.need, e.min_tier)).collect();
+        assert_eq!(
+            seeded,
+            [
+                ("LocalEvasionRating", Need::Nice, Some(2)),
+                ("IncreasedLife", Need::Nice, Some(3)),
+                ("LocalEvasionAndStunThreshold", Need::Nice, Some(6)),
+                ("Dexterity", Need::Nice, Some(1)),
+                ("StunThreshold", Need::Nice, Some(1)),
+                ("ChaosResistance", Need::Nice, Some(3)),
+            ]
+        );
     }
 
     #[test]

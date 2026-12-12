@@ -8,6 +8,7 @@
 //! - [`store`]: downloads the sources and keeps the table in a cache folder.
 //! - [`item`]: the engine's input, what an advanced copy says about an item.
 //! - [`state`]: the item read against the table.
+//! - [`wish`]: the player's wish lists per gear slot, saved per profile.
 
 pub mod convert;
 mod essence;
@@ -15,6 +16,7 @@ pub mod item;
 pub mod state;
 pub mod store;
 pub mod table;
+pub mod wish;
 
 pub use item::{Affix, Item, Rarity, Source};
 pub use state::{item_state, ItemState, StateError};

@@ -162,5 +162,10 @@ mod tests {
         eprintln!("bases with affix limit changes: {changed:?}");
         assert!(changed.contains(&&"Penumbra Ring".to_string()));
         assert!(t.essences.values().flat_map(|m| m.values()).all(|id| t.mods.contains_key(id)));
+        for slot in crate::wish::Slot::ALL {
+            for class in slot.classes() {
+                assert!(t.classes.contains_key(*class), "{slot:?}: no class {class}");
+            }
+        }
     }
 }

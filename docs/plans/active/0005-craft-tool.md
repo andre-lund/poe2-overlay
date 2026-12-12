@@ -71,10 +71,14 @@ the pre-1.0 screenshots? Needs one operator screenshot per tab at 1440 height. |
   `src-tauri/src/trade/fixtures/`, including the legacy-range buckler.
   **Built 2026-12-12, not ticked:** the six fixture tests pass; it is ticked once in-game copies
   answer the reforge clarification above (Decision log).
-- [ ] **T4** — Wish lists: the saved profile shape (ADR-0008), nine slot types, must-have and
+- [x] **T4** — Wish lists: the saved profile shape (ADR-0008), nine slot types, must-have and
   nice-to-have entries with minimum tier, the worn piece per slot, seeding a list from a
   copied worn piece with its tiers as the minimums, and a search over the mod families that
   roll on a slot. Verify: round-trip and seeding unit tests.
+  **Done:** 11 engine tests (the saved shape pinned to literal JSON, file round trip, a file of
+  another schema refused and left in place, slot map, seeding, search) and an overlay test
+  seeding the off-hand list from the buckler fixture. The live test finds every mapped class
+  in RePoE 1.0.0.2.4. Nothing reads or writes the file until T7.
 - [ ] **T5** — Rules and moves: each v1 crafting item as a rule (what it needs, what it does,
   level floors, one crafted and one desecrated mod, the 1.0 Fracturing rule), each citing its
   patch note; legal moves for an item state, grouped by control over the wish list (certain,
@@ -109,6 +113,34 @@ the pre-1.0 screenshots? Needs one operator screenshot per tab at 1440 height. |
 
 ## Decision log
 
+- 2026-12-12 — **T4: wish lists are the engine's `wish` module, saved as `wish-lists.json`**
+  in the folder the caller names. From T7 that is the overlay's app data folder
+  (`~/.local/share/io.olund.poe2overlay/`), not the cache folder: it is player data.
+  - **Shape, schema 1:** `{schema, active, profiles: {name: {slots: {slot: {entries: [{family,
+    need: "must" | "nice", min_tier}], worn: [copy text]}}}}}`, written pretty-printed. A test
+    pins it to literal JSON; changing it needs a new schema.
+  - **Rings:** both worn rings are kept; T6 judges a new ring against the weaker one
+    (operator, 2026-12-12). Every other slot keeps one worn piece.
+  - **Worn piece:** the advanced copy as text, parsed again on each use, so parser and table
+    fixes reach it and T6's weapon DPS comes from the overlay's parser. Another reader of the
+    file needs a parser (operator, 2026-12-12).
+  - **Seeding:** each mod matched to one family becomes a nice-to-have entry with its tier as
+    the minimum (operator, 2026-12-12). A family already listed keeps its entry, so seeding from
+    the second ring adds to the first and the player's edits stay. A header that is unknown or
+    shared by two families is returned to the caller, not added. Seeding does not store the
+    worn piece; the caller does.
+  - **Minimum tier:** optional on every entry; none means any tier. A must-have added from
+    the search starts without one until the player sets it.
+  - **Slots:** every weapon class is main hand, including a one-handed weapon wielded in the
+    off hand (operator, 2026-12-12). Off hand is bucklers, crest shields, foci, quivers, targes
+    and tower shields. The live test checks every mapped class exists in RePoE.
+  - **Search:** the families on any of the slot's classes whose label holds every word of the
+    query, prefixes first. The label is the tier-1 text with numbers as `#` ("+# to maximum
+    Life"); the tier count is the most on any base of the slot.
+  - **Errors:** no file reads as none. An unreadable file, or one of another schema, is an
+    error, and the caller must not save over it.
+  - **Left to T7:** editing, profile create and rename, and which worn piece a new copy
+    replaces. The fields are public.
 - 2026-12-12 — **T3: item state built; ticked once in-game copies confirm the headers still
   open** (fractured, reforged, unrevealed desecrated, Abyssal-lord).
   - **Input:** the engine's own `Item`: class, base line, rarity, item level, the affix
