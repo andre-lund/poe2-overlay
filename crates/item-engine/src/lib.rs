@@ -9,10 +9,12 @@
 //! - [`item`]: the engine's input, what an advanced copy says about an item.
 //! - [`state`]: the item read against the table.
 //! - [`wish`]: the player's wish lists per gear slot, saved per profile.
+//! - [`moves`]: the crafting rules and the moves they allow against a wish list.
 
 pub mod convert;
 mod essence;
 pub mod item;
+pub mod moves;
 pub mod state;
 pub mod store;
 pub mod table;

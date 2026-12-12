@@ -2,7 +2,7 @@
 //! fixtures' copied tiers come out of the table, and essences keep only what resolves.
 
 use item_engine::convert::{build, Sources};
-use item_engine::table::{ModTable, Pool, SCHEMA};
+use item_engine::table::{EssenceKind, ModTable, Pool, SCHEMA};
 use item_engine::Side;
 
 fn sample(path: &str) -> String {
@@ -106,20 +106,34 @@ fn essences_keep_only_mods_and_classes_that_resolve() {
     // Abrasion's bow mod is not in the sample's mods, and the Abyss names none.
     assert_eq!(
         names,
-        ["Lesser Essence of Electricity", "Lesser Essence of Enhancement", "Lesser Essence of the Body"]
+        [
+            "Essence of Hysteria",
+            "Essence of Ruin",
+            "Lesser Essence of Electricity",
+            "Lesser Essence of Enhancement",
+            "Lesser Essence of the Body"
+        ]
     );
     // Body names twelve class keys; only Buckler and Ring are in the sample's item classes.
     assert_eq!(
-        t.essences["Lesser Essence of the Body"].iter().collect::<Vec<_>>(),
+        t.essences["Lesser Essence of the Body"].mods.iter().collect::<Vec<_>>(),
         [
             (&"Bucklers".to_string(), &"IncreasedLife3".to_string()),
             (&"Rings".to_string(), &"IncreasedLife2".to_string())
         ]
     );
-    assert_eq!(t.essences["Lesser Essence of Electricity"]["Bows"], "LocalAddedLightningDamage2");
+    assert_eq!(t.essences["Lesser Essence of Electricity"].mods["Bows"], "LocalAddedLightningDamage2");
     // An essence-only display mod is kept, as neither prefix nor suffix.
-    let display = &t.mods[&t.essences["Lesser Essence of Enhancement"]["Bucklers"]];
+    let display = &t.mods[&t.essences["Lesser Essence of Enhancement"].mods["Bucklers"]];
     assert_eq!((display.family.as_str(), display.side), ("EssenceDisplayDefences", None));
+    // Hysteria's buckler mod is not in the sample's mods; its ring mod is.
+    let hysteria = &t.essences["Essence of Hysteria"];
+    assert_eq!(hysteria.mods.keys().collect::<Vec<_>>(), ["Rings"]);
+    let kinds = |name: &str| t.essences[name].kind;
+    assert_eq!(
+        [kinds("Lesser Essence of the Body"), kinds("Essence of Ruin"), kinds("Essence of Hysteria")],
+        [EssenceKind::Lesser, EssenceKind::Normal, EssenceKind::Corrupted]
+    );
 }
 
 #[test]

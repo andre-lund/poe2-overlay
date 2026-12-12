@@ -3,7 +3,7 @@
 //! The only code that knows either format.
 
 use crate::essence;
-use crate::table::{Base, ItemClass, Mod, ModTable, Pool, Side, SCHEMA};
+use crate::table::{Base, Essence, ItemClass, Mod, ModTable, Pool, Side, SCHEMA};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -67,8 +67,9 @@ struct RawEntry {
 }
 
 /// Build the table. Nothing is guessed: a pool family naming a mod `mods.json` lacks is
-/// left out whole (its tiers could not be trusted), and an essence's mod RePoE lacks, or
-/// a class key it does not know, is left out of that essence.
+/// left out whole (its tiers could not be trusted), an essence's mod RePoE lacks, or a
+/// class key it does not know, is left out of that essence, and an essence of no known
+/// kind is left out.
 pub fn build(src: &Sources, fetched_at: u64) -> Result<ModTable, String> {
     let game_version = src.version.trim().to_string();
     if game_version.is_empty() || !game_version.chars().all(|c| c.is_ascii_digit() || c == '.') {
@@ -132,6 +133,7 @@ pub fn build(src: &Sources, fetched_at: u64) -> Result<ModTable, String> {
 
     let mut essences = BTreeMap::new();
     for raw in essence::parse(&src.essences)? {
+        let Some(kind) = raw.kind else { continue };
         let mods: BTreeMap<String, String> = raw
             .mods
             .into_iter()
@@ -143,7 +145,7 @@ pub fn build(src: &Sources, fetched_at: u64) -> Result<ModTable, String> {
             .collect();
         if !mods.is_empty() {
             keep.extend(mods.values().cloned());
-            essences.insert(raw.name, mods);
+            essences.insert(raw.name, Essence { kind, mods });
         }
     }
     if essences.is_empty() {

@@ -38,7 +38,8 @@ mod tests {
     use crate::trade::parse_item;
     use item_engine::convert::{build, Sources};
     use item_engine::state::{Block, Slots};
-    use item_engine::wish::{Need, Slot, SlotList};
+    use item_engine::moves::{moves, Group, Moves, Why};
+    use item_engine::wish::{Entry, Need, Slot, SlotList};
     use item_engine::{item_state, ItemState, ModTable, StateError};
 
     fn sample(path: &str) -> String {
@@ -123,6 +124,60 @@ mod tests {
                 ("ChaosResistance", Need::Nice, Some(3)),
             ]
         );
+    }
+
+    fn entry(family: &str, need: Need, min_tier: Option<u32>) -> Entry {
+        Entry { family: family.into(), need, min_tier }
+    }
+
+    fn moves_for(copy: &str, entries: Vec<Entry>) -> Moves {
+        let item = engine_item(&parse_item(copy).unwrap()).unwrap();
+        moves(&table(), &item, &SlotList { entries, worn: vec![] }).unwrap()
+    }
+
+    fn why(m: &Moves, name: &str) -> Option<Why> {
+        m.blocked.iter().find(|b| b.item == name).map(|b| b.why)
+    }
+
+    #[test]
+    fn full_buckler_can_only_lock_or_reroll() {
+        let m = moves_for(
+            include_str!("trade/fixtures/buckler_doom_bastion.txt"),
+            vec![
+                // Athlete's is T3: on the item but under this minimum, so neither missing nor lockable.
+                entry("IncreasedLife", Need::Must, Some(1)),
+                entry("ChaosResistance", Need::Nice, Some(3)),
+                entry("Dexterity", Need::Must, None),
+            ],
+        );
+        let helps: Vec<(&str, Group, Vec<&str>)> = m
+            .helps
+            .iter()
+            .map(|h| (h.item.as_str(), h.group, h.hits.iter().map(|x| x.family.as_str()).collect()))
+            .collect();
+        assert_eq!(helps, [("Fracturing Orb", Group::Random, vec!["ChaosResistance", "Dexterity"])]);
+        assert_eq!(m.no_help, ["Chaos Orb", "Greater Chaos Orb", "Perfect Chaos Orb", "Orb of Annulment"]);
+        assert_eq!(why(&m, "Exalted Orb"), Some(Why::NoRoom));
+        assert_eq!(why(&m, "Regal Orb"), Some(Why::Rarity));
+        assert_eq!(why(&m, "Essence of Ruin"), Some(Why::Rarity));
+    }
+
+    #[test]
+    fn item_level_45_bow_is_under_the_perfect_floor_and_locks_its_crafted_mod() {
+        let m = moves_for(
+            include_str!("trade/fixtures/bow_torment_thirst.txt"),
+            vec![
+                entry("LocalIncreasedAttackSpeed", Need::Nice, None),
+                entry("LocalIncreasedPhysicalDamagePercentAndAccuracyRating", Need::Must, None),
+            ],
+        );
+        assert_eq!(why(&m, "Perfect Chaos Orb"), Some(Why::BelowFloor));
+        assert_eq!(why(&m, "Greater Chaos Orb"), None);
+        // Five fracturable: the crafted attack speed counts, the desecrated hybrid does not.
+        let fracture = m.helps.iter().find(|h| h.item == "Fracturing Orb").unwrap();
+        let locks: Vec<&str> = fracture.hits.iter().map(|h| h.family.as_str()).collect();
+        assert_eq!(locks, ["LocalIncreasedAttackSpeed"]);
+        assert_eq!(why(&m, "Lesser Essence of Electricity"), Some(Why::Rarity));
     }
 
     #[test]

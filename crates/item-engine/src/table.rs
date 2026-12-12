@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 /// Bumped whenever the table's shape or meaning changes, so a table cached by an older
 /// release is downloaded again rather than misread.
-pub const SCHEMA: u32 = 2;
+pub const SCHEMA: u32 = 3;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ModTable {
@@ -19,9 +19,28 @@ pub struct ModTable {
     pub classes: BTreeMap<String, ItemClass>,
     /// Every mod a pool or an essence names, keyed by RePoE mod id.
     pub mods: BTreeMap<String, Mod>,
-    /// Essence name ("Lesser Essence of the Body") → item class name → the mod id the
-    /// essence adds to that class.
-    pub essences: BTreeMap<String, BTreeMap<String, String>>,
+    /// Keyed by essence name ("Lesser Essence of the Body").
+    pub essences: BTreeMap<String, Essence>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Essence {
+    pub kind: EssenceKind,
+    /// Item class name → the mod id the essence adds to that class.
+    pub mods: BTreeMap<String, String>,
+}
+
+/// From the essence's metadata id (`CurrencyLesserEssenceLife`, `CurrencyCorruptedEssence…`).
+/// Lesser, normal and greater essences turn a magic item rare; perfect and corrupted ones
+/// remove a mod from a rare item (game text, 1.0).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum EssenceKind {
+    Lesser,
+    Normal,
+    Greater,
+    Perfect,
+    Corrupted,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

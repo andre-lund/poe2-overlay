@@ -36,10 +36,11 @@ weights yet; licence open); trade searches for a finished item's value; jewels, 
 tablets, flasks and charms; Socketables, Breach and Expedition tabs; reading general slots
 or the bag; tracking spending; the Windows capture (plan 0002).
 
-[NEEDS CLARIFICATION: what does the 1.0 reforge material do exactly (its name, whether the
-player picks the mod it replaces), and how do the fractured mods it makes, an unrevealed
-desecrated mod and a revealed Abyssal-lord mod (Amanamu's, of Ulaman, of Kurgal) appear in the
-advanced copy? Needs in-game copies. | gates: T3, T5]
+[NEEDS CLARIFICATION: what does each 1.0 reforge item's mark become at the Reforging Bench
+(Forgemark, Greater and Perfect Forgemark, Upgrading Forgemark, Bloodmark; each applied "in
+place of a modifier of your choice", T5 Decision log), and how do the fractured mods they make,
+an unrevealed desecrated mod and a revealed Abyssal-lord mod (Amanamu's, of Ulaman, of Kurgal)
+appear in the advanced copy? Needs in-game copies. | gates: T3, T5]
 
 [NEEDS CLARIFICATION: are the 1.0 Currency and Essence tab layouts and the count font as in
 the pre-1.0 screenshots? Needs one operator screenshot per tab at 1440 height. | gates: T9]
@@ -83,6 +84,9 @@ the pre-1.0 screenshots? Needs one operator screenshot per tab at 1440 height. |
   level floors, one crafted and one desecrated mod, the 1.0 Fracturing rule), each citing its
   patch note; legal moves for an item state, grouped by control over the wish list (certain,
   narrowing, random). Verify: one test per rule; move-list tests on the fixtures.
+  **Built 2026-12-12, not ticked:** the orbs and essences, 14 rule tests and two fixture
+  move-list tests; it is ticked once the reforge items are added from the in-game copies
+  (clarification above, Decision log).
 - [ ] **T6** — Verdict: Craft / Maybe / Skip with reasons against the slot's wish list, the
   comparison against the worn piece, and for weapons the DPS beside it. Verify: unit tests
   covering each level and each Skip reason.
@@ -113,6 +117,63 @@ the pre-1.0 screenshots? Needs one operator screenshot per tab at 1440 height. |
 
 ## Decision log
 
+- 2026-12-12 — **T5: rules and moves built for the orbs and essences; ticked once the reforge
+  items are in** (operator decisions on scope, groups and sanctified items).
+  - **API:** `moves::moves(table, item, slot's wish list)` gives the states that stop every
+    move, the moves that help (grouped and sorted), the legal moves that don't, and the
+    blocked items with why. A move names the crafting item as the game does, its group, its
+    hits (missing wish-list families it can add; for a Fracturing Orb, wish-list mods it can
+    lock), the wish-list mods a random removal can take, and the game text or patch note
+    the rule comes from.
+  - **Groups are judged against the wish list** (operator, 2026-12-12). Certain: an essence
+    whose mod is a missing wish-list family at the entry's minimum tier. Narrowing: a Greater or
+    Perfect orb that can add one, from a pool cut by its floor. Random: the plain orbs,
+    Alchemy, Chaos and Fracturing. A legal move that can add no missing wish-list mod is listed
+    apart as no help; Annulment always is, since moves are judged one step at a time. Must-have
+    hits sort first within a group.
+  - **Missing:** a wish-list family that no affix on the item may be; every candidate of a
+    name two families share counts as present. A family on the item under its minimum is not
+    missing and cannot be added twice.
+  - **Can add:** on a side with room (the base's magic or rare limits; for Chaos also a side
+    with a mod it may remove), not sharing a mod group with a kept mod, with a tier at or above
+    the minimum whose required level is between the floor and the item level.
+  - **Floors are hand-written**, being in neither RePoE nor the trade data: Greater
+    Transmutation and Augmentation 44 (0.5.0 notes), Perfect 70; Greater Regal, Exalted and
+    Chaos 35, Perfect 50 (0.3.0 notes; the 1.0 values from poe2db, 2026-12-12). An item level
+    under the floor blocks the orb.
+  - **Essences:** table schema 3 carries each essence's kind, read from its `Essence.lua` id
+    (live: 19 each of lesser, normal, greater and perfect, 5 corrupted). Lesser, normal and
+    greater ones turn a magic item rare; perfect and corrupted ones remove a random mod from a
+    rare. Both add a crafted mod, so the crafted slot must be free: the Torment bow's Crafted
+    "of Ease" T4 is the Lesser Essence of Haste's bow mod. The essence mod's tier is its place in
+    the base's pool; a mod outside the pool meets only an entry with no minimum. Item level is
+    not checked for essences, an assumption.
+  - **Fracturing:** a rare with at least 4 fracturable mods (T3's count, crafted included by
+    assumption) and no fractured one ("Cannot be used on Fractured items", 1.0 game text).
+    Fractured mods are never removed by a move.
+  - **Sanctified stops every move**, like corrupted (operator, 2026-12-12; not confirmed in
+    game). Mirrored, unidentified and unique items have no moves either.
+  - **The reforge items exist in the 1.0 data** (trade category "Forgemarks & Bloodmarks"):
+    Crimson, Sanguine and Sovereign Iron (weapons, quivers), Scarlet, Incurable and Undying Hide
+    (armour, belts) and Vermilion, Auric and Eternal Gold (amulets, rings) apply a Forgemark,
+    Greater Forgemark or Perfect Forgemark "in place of a modifier of your choice". Raw
+    Bloodstone does the same on jewels. Crimson Copper, Leather and Silver apply an Upgrading
+    Forgemark to "upgrade the tier of the modifier at the Reforging Bench". The Bloodvials
+    apply a Bloodmark in place of a suffix of your choice. In RePoE the mark is a `reforged`
+    mod that stores the currency and the mod it replaced. What a mark becomes needs the
+    in-game copies, so they are not rules yet.
+  - **Left out:** bones and omens (T12; this narrows T1's "bones: hand-written in T5");
+    Hinekora's Lock, which changes the next currency used, like an omen (with T12); alloys,
+    whose mods are outside every slot's pool, so no wish list can name them (this narrows T1's
+    "alloys: hand-written in T5"); Divine, Vaal, Chance, Artificer's, quality items and
+    Scroll of Wisdom, which add no mod a wish list can name.
+  - **Which items exist:** trade2 `data/static` (2026-12-12) is the reference. RePoE
+    `base_items` still marks PoE1 items (bestiary nets, Harbinger scrolls) as released.
+  - **Tests:** 14 rule tests against the samples (each orb kind, the floors, both essence
+    kinds, crafted slot, mod type, group clash, blocking states, order). Fixture move lists:
+    the full buckler can only fracture or reroll; the item-level-45 bow is under the Perfect
+    Chaos floor and can lock its crafted mod. The live test finds Lesser, normal and Greater
+    Essence of Ruin certain for chaos resistance on a magic buckler.
 - 2026-12-12 — **T4: wish lists are the engine's `wish` module, saved as `wish-lists.json`**
   in the folder the caller names. From T7 that is the overlay's app data folder
   (`~/.local/share/io.olund.poe2overlay/`), not the cache folder: it is player data.

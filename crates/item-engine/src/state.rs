@@ -146,7 +146,7 @@ pub fn item_state(table: &ModTable, item: &Item) -> Result<ItemState, StateError
 
 /// The base named by the line: an exact name, else the longest base name the line
 /// contains (a magic item's name line holds its base).
-fn find_base<'a>(class: &'a ItemClass, line: &str) -> Result<(&'a String, &'a Base), StateError> {
+pub(crate) fn find_base<'a>(class: &'a ItemClass, line: &str) -> Result<(&'a String, &'a Base), StateError> {
     let (name, variants) = class
         .bases
         .get_key_value(line)
@@ -184,7 +184,7 @@ fn find_mods(table: &ModTable, pool: &Pool, affix: &Affix) -> Vec<Found> {
 /// Prefixes or suffixes allowed, Path of Building's rule (`Classes/Item.lua`): one per
 /// side on magic items and three on rares, moved by the base's change and held to 0-2 on
 /// magic and 0-6 on rare items. Normal and unique items have none to fill.
-fn affix_limit(rarity: Rarity, change: i32) -> u32 {
+pub(crate) fn affix_limit(rarity: Rarity, change: i32) -> u32 {
     let (base, most) = match rarity {
         Rarity::Magic => (1, 2),
         Rarity::Rare => (3, 6),

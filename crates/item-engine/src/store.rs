@@ -161,7 +161,44 @@ mod tests {
             .collect();
         eprintln!("bases with affix limit changes: {changed:?}");
         assert!(changed.contains(&&"Penumbra Ring".to_string()));
-        assert!(t.essences.values().flat_map(|m| m.values()).all(|id| t.mods.contains_key(id)));
+        assert!(t.essences.values().flat_map(|e| e.mods.values()).all(|id| t.mods.contains_key(id)));
+        let mut kinds = BTreeMap::new();
+        for e in t.essences.values() {
+            *kinds.entry(format!("{:?}", e.kind)).or_insert(0) += 1;
+        }
+        eprintln!("essences by kind: {kinds:?}");
+        // A magic buckler wanting chaos resistance: the Ruin essences add it for certain.
+        let buckler = crate::Item {
+            class: "Bucklers".into(),
+            base: "Bladeguard Buckler".into(),
+            rarity: crate::Rarity::Magic,
+            item_level: 81,
+            affixes: vec![crate::Affix {
+                side: crate::Side::Suffix,
+                source: crate::Source::Regular,
+                name: Some("of the Phantom".into()),
+                tier: Some(1),
+            }],
+            corrupted: false,
+            mirrored: false,
+            unidentified: false,
+            sanctified: false,
+        };
+        let want = crate::wish::Entry {
+            family: "ChaosResistance".into(),
+            need: crate::wish::Need::Must,
+            min_tier: None,
+        };
+        let list = crate::wish::SlotList { entries: vec![want], worn: vec![] };
+        let m = crate::moves::moves(&t, &buckler, &list).unwrap();
+        let certain: Vec<&str> = m
+            .helps
+            .iter()
+            .filter(|h| h.group == crate::moves::Group::Certain)
+            .map(|h| h.item.as_str())
+            .collect();
+        eprintln!("certain chaos resistance on a magic buckler: {certain:?}");
+        assert!(certain.contains(&"Essence of Ruin"), "{certain:?}");
         for slot in crate::wish::Slot::ALL {
             for class in slot.classes() {
                 assert!(t.classes.contains_key(*class), "{slot:?}: no class {class}");
