@@ -1,0 +1,79 @@
+{
+  "Metadata/Items/Armours/Shields/FourShieldDex8Cruel": {
+    "domain": "item",
+    "drop_level": 61,
+    "implicits": [
+      "BucklerImplicitDisplayParry1"
+    ],
+    "inventory_height": 2,
+    "inventory_width": 2,
+    "inherits_from": "Metadata/Items/Armours/Shields/AbstractBuckler",
+    "item_class": "Buckler",
+    "name": "Bladeguard Buckler",
+    "properties": {
+      "evasion": {
+        "max": 139,
+        "min": 139
+      },
+      "block": 20
+    },
+    "release_state": "released",
+    "tags": [
+      "dex_armour",
+      "dex_shield",
+      "buckler",
+      "shield",
+      "armour",
+      "default"
+    ],
+    "visual_identity": {
+      "dds_file": "Art/2DItems/Offhand/Shields/Buckler08.dds",
+      "id": "FourShieldDex8_"
+    },
+    "requirements": {
+      "dexterity": 86,
+      "intelligence": 0,
+      "level": 61,
+      "strength": 0
+    }
+  },
+  "Metadata/Items/Weapons/TwoHandWeapons/Bows/FourBow9": {
+    "domain": "item",
+    "drop_level": 45,
+    "implicits": [
+      "BowImplicitRainSkillArrows1"
+    ],
+    "inventory_height": 4,
+    "inventory_width": 2,
+    "inherits_from": "Metadata/Items/Weapons/TwoHandWeapons/Bows/AbstractBow",
+    "item_class": "Bow",
+    "name": "Artillery Bow",
+    "properties": {
+      "attack_time": 870,
+      "critical_strike_chance": 500,
+      "physical_damage_max": 57,
+      "physical_damage_min": 31,
+      "range": 120
+    },
+    "release_state": "released",
+    "tags": [
+      "karui_basetype",
+      "bow",
+      "ranged",
+      "two_hand_weapon",
+      "twohand",
+      "weapon",
+      "default"
+    ],
+    "visual_identity": {
+      "dds_file": "Art/2DItems/Weapons/TwoHandWeapons/Bows/Basetypes/Bow09.dds",
+      "id": "FourBow9"
+    },
+    "requirements": {
+      "dexterity": 80,
+      "intelligence": 0,
+      "level": 45,
+      "strength": 0
+    }
+  }
+}

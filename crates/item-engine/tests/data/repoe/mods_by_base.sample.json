@@ -1,0 +1,163 @@
+{
+  "Bucklers": {
+    "dex_armour,dex_shield,buckler,shield,armour,default": {
+      "bases": [
+        "Metadata/Items/Armours/Shields/FourShieldDex2Cruel",
+        "Metadata/Items/Armours/Shields/FourShieldDex3Cruel",
+        "Metadata/Items/Armours/Shields/FourShieldDex5Cruel",
+        "Metadata/Items/Armours/Shields/FourShieldDex6Cruel",
+        "Metadata/Items/Armours/Shields/FourShieldDex7Cruel",
+        "Metadata/Items/Armours/Shields/FourShieldDex8Cruel",
+        "Metadata/Items/Armours/Shields/FourShieldDex3Endgame",
+        "Metadata/Items/Armours/Shields/FourShieldDex6Endgame",
+        "Metadata/Items/Armours/Shields/FourShieldDex8Endgame"
+      ],
+      "mods": {
+        "prefix": {
+          "IncreasedLife": {
+            "IncreasedLife1": 1,
+            "IncreasedLife2": 6,
+            "IncreasedLife3": 16,
+            "IncreasedLife4": 24,
+            "IncreasedLife5": 33,
+            "IncreasedLife6": 38,
+            "IncreasedLife7": 46,
+            "IncreasedLife8": 54,
+            "IncreasedLife9": 60,
+            "IncreasedLife10": 65,
+            "IncreasedLife11": 70
+          },
+          "LocalEvasionRating": {
+            "LocalIncreasedEvasionRating1": 1,
+            "LocalIncreasedEvasionRating2": 8,
+            "LocalIncreasedEvasionRating3": 16,
+            "LocalIncreasedEvasionRating4": 25,
+            "LocalIncreasedEvasionRating5": 33,
+            "LocalIncreasedEvasionRating6": 46,
+            "LocalIncreasedEvasionRating7_": 54,
+            "LocalIncreasedEvasionRating8": 60,
+            "LocalIncreasedEvasionRating9___": 65,
+            "LocalIncreasedEvasionRating10": 75
+          },
+          "LocalEvasionAndStunThreshold": {
+            "LocalEvasionAndStunThreshold1": 10,
+            "LocalEvasionAndStunThreshold2": 19,
+            "LocalEvasionAndStunThreshold3": 38,
+            "LocalEvasionAndStunThreshold4": 48,
+            "LocalEvasionAndStunThreshold5": 63,
+            "LocalEvasionAndStunThreshold6": 74
+          }
+        },
+        "suffix": {
+          "Dexterity": {
+            "Dexterity1": 1,
+            "Dexterity2": 11,
+            "Dexterity3": 22,
+            "Dexterity4": 33,
+            "Dexterity5": 44,
+            "Dexterity6": 55,
+            "Dexterity7": 66,
+            "Dexterity8": 74
+          },
+          "ChaosResistance": {
+            "ChaosResist1": 16,
+            "ChaosResist2": 30,
+            "ChaosResist3": 44,
+            "ChaosResist4": 56,
+            "ChaosResist5": 68,
+            "ChaosResist6": 81
+          },
+          "StunThreshold": {
+            "StunThreshold1": 1,
+            "StunThreshold2": 8,
+            "StunThreshold3": 15,
+            "StunThreshold4": 22,
+            "StunThreshold5": 29,
+            "StunThreshold6": 36,
+            "StunThreshold7": 45,
+            "StunThreshold8": 54,
+            "StunThreshold9": 63,
+            "StunThreshold10": 72
+          }
+        },
+        "corrupted": {
+          "LocalEvasionRatingIncreasePercent": {
+            "CorruptionLocalIncreasedEvasionRatingPercent1": 1
+          }
+        }
+      }
+    }
+  },
+  "Bows": {
+    "karui_basetype,bow,ranged,two_hand_weapon,twohand,weapon,default": {
+      "bases": [
+        "Metadata/Items/Weapons/TwoHandWeapons/Bows/FourBow9",
+        "Metadata/Items/Weapons/TwoHandWeapons/Bows/FourBow10",
+        "Metadata/Items/Weapons/TwoHandWeapons/Bows/FourBow9Endgame",
+        "Metadata/Items/Weapons/TwoHandWeapons/Bows/FourBow10Endgame"
+      ],
+      "mods": {
+        "prefix": {
+          "LocalLightningDamage": {
+            "LocalAddedLightningDamage1": 1,
+            "LocalAddedLightningDamage2": 8,
+            "LocalAddedLightningDamage3": 16,
+            "LocalAddedLightningDamage4": 33,
+            "LocalAddedLightningDamage5": 46,
+            "LocalAddedLightningDamage6": 54,
+            "LocalAddedLightningDamage7": 60,
+            "LocalAddedLightningDamage8": 65,
+            "LocalAddedLightningDamage9": 75,
+            "LocalAddedLightningDamage10": 81
+          },
+          "LocalPhysicalDamagePercent": {
+            "LocalIncreasedPhysicalDamagePercent1": 1,
+            "LocalIncreasedPhysicalDamagePercent2": 8,
+            "LocalIncreasedPhysicalDamagePercent3": 16,
+            "LocalIncreasedPhysicalDamagePercent4": 33,
+            "LocalIncreasedPhysicalDamagePercent5": 46,
+            "LocalIncreasedPhysicalDamagePercent6": 60,
+            "LocalIncreasedPhysicalDamagePercent7": 75,
+            "LocalIncreasedPhysicalDamagePercent8": 82
+          },
+          "LocalIncreasedPhysicalDamagePercentAndAccuracyRating": {
+            "LocalIncreasedPhysicalDamagePercentAndAccuracyRating1": 8,
+            "LocalIncreasedPhysicalDamagePercentAndAccuracyRating2": 14,
+            "LocalIncreasedPhysicalDamagePercentAndAccuracyRating3": 23,
+            "LocalIncreasedPhysicalDamagePercentAndAccuracyRating4": 38,
+            "LocalIncreasedPhysicalDamagePercentAndAccuracyRating5": 54,
+            "LocalIncreasedPhysicalDamagePercentAndAccuracyRating6": 65,
+            "LocalIncreasedPhysicalDamagePercentAndAccuracyRating7": 70,
+            "LocalIncreasedPhysicalDamagePercentAndAccuracyRating8": 81
+          }
+        },
+        "suffix": {
+          "GlobalIncreaseProjectileSkillGemLevelWeapon": {
+            "GlobalProjectileSkillGemLevelWeapon2": 18,
+            "GlobalProjectileSkillGemLevelWeapon3": 36,
+            "GlobalProjectileSkillGemLevelWeapon4": 55,
+            "GlobalProjectileSkillGemLevelWeapon5": 81
+          },
+          "LifeLeechLocalPermyriad": {
+            "LifeLeechLocal2": 21,
+            "LifeLeechLocal3": 38,
+            "LifeLeechLocal4": 54,
+            "LifeLeechLocal5": 65
+          },
+          "LocalIncreasedAttackSpeed": {
+            "LocalIncreasedAttackSpeed1": 1,
+            "LocalIncreasedAttackSpeed2": 11,
+            "LocalIncreasedAttackSpeed3": 22,
+            "LocalIncreasedAttackSpeed4": 30,
+            "LocalIncreasedAttackSpeed5": 37
+          }
+        },
+        "corrupted": {
+          "LocalAttributeRequirements": {
+            "CorruptionReducedLocalAttributeRequirements1": 1
+          }
+        }
+      }
+    }
+  }
+}

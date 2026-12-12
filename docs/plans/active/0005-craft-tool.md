@@ -1,7 +1,7 @@
 ---
 status: active
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-12
 adrs: [8, 9]
 ---
 
@@ -36,8 +36,9 @@ weights yet; licence open); trade searches for a finished item's value; jewels, 
 tablets, flasks and charms; Socketables, Breach and Expedition tabs; reading general slots
 or the bag; tracking spending; the Windows capture (plan 0002).
 
-[NEEDS CLARIFICATION: do RePoE's PoE2 files say which essence, alloy and bone adds which
-mod? If not, that mapping is hand-written in T5. | gates: T5]
+[NEEDS CLARIFICATION: essences from Path of Building's generated `Essence.lua` (a second
+downloaded source the converter parses) or hand-written like alloys and bones? RePoE does not
+carry the mapping (T1). | gates: T5]
 
 [NEEDS CLARIFICATION: what does the 1.0 reforge material do exactly (its name, whether the
 player picks the mod it replaces), and how do the fractured mods it makes and an unrevealed
@@ -48,10 +49,14 @@ the pre-1.0 screenshots? Needs one operator screenshot per tab at 1440 height. |
 
 ## Tasks
 
-- [ ] **T1** — Confirm the data. RePoE publishes 1.0 PoE2 files; record which files and
+- [x] **T1** — Confirm the data. RePoE publishes 1.0 PoE2 files; record which files and
   fields give item class, affix name, tier order, required level, prefix/suffix, mod family
   and the bases a mod rolls on, and answer the essence-mapping question. Verify: findings in
   the Decision log; one saved sample per file under the engine's test data.
+  **Done:** RePoE 1.0.0.2.4. Four files carry what the engine needs (Decision log); tier order
+  is derived, and the derivation gives the copied tier for all 18 mods of the buckler, bow and
+  sceptre fixtures. Samples for the buckler and the Torment Thirst bow in
+  `crates/item-engine/tests/data/repoe/`. Essences, alloys and bones: not in RePoE.
 - [ ] **T2** — Engine crate with the mod table: the trimmed table type, the RePoE converter,
   download with cache, refresh at startup and at most daily, keep the old table on failure,
   expose the data's game version. Verify: converter unit tests on the T1 samples; the crate
@@ -100,6 +105,48 @@ the pre-1.0 screenshots? Needs one operator screenshot per tab at 1440 height. |
 
 ## Decision log
 
+- 2026-12-12 — **T1: the fields, from RePoE 1.0.0.2.4** (files dated 2026-12-12 02:58 GMT,
+  about a day after launch).
+  - **Item class:** `base_items[id].item_class` is a key into `item_classes.json`, whose `name`
+    is the plural the copy's `Item Class:` line shows (Bucklers, Bows, Body Armours, Sceptres:
+    the fixtures agree). `mods_by_base.json` is keyed by that plural.
+  - **Bases a mod rolls on:** `mods_by_base[class][tag set]` holds `bases` (base ids) and
+    `mods`: per pool (`prefix`, `suffix`, `corrupted`, `unique`, `expedition_logbook`), per mod
+    family, mod id → required level. The tag set is the base's `base_items` tags, comma-joined.
+    `mods[id].spawn_weights` say the same as 0/1 tag lists, unresolved.
+  - **Affix name** `mods[id].name`; **prefix/suffix** `mods[id].generation_type`; **required
+    level** `mods[id].required_level` (also the value in `mods_by_base`).
+  - **Mod family:** `mods[id].type`, which every tier of a family shares and `mods_by_base`
+    groups by. `mods[id].groups` is the coarser exclusion group (one mod per group on an item):
+    1,658 of 2,703 item prefixes and suffixes have a group other than their type.
+  - **Tier order:** no field. Tier N is the Nth-highest required level within the family, in
+    the pool of the item's own tag-set entry. It gives the copied tier for all 18 mods of the
+    buckler, Torment Thirst bow and sceptre fixtures (0.5 copies, 1.0 data). No gear family has
+    two tiers at one required level; the 76 pools that do are Heist, Ultimatum and coin items.
+  - The buckler's Adroit T2 rolls 182-204 against 1.0's 208-234 and still matches on name and
+    tier, as ADR-0008 expects of legacy items.
+- 2026-12-12 — **T1 → T3: a desecrated mod on gear is a regular item mod.** The bow's
+  Desecrated "Mercenary's" T5 is `LocalIncreasedPhysicalDamagePercentAndAccuracyRating4`,
+  tiered in the bow's own prefix pool. Domain `desecrated` holds the Abyssal-lord mods (tags
+  `ulaman_mod` 93, `amanamu_mod` 74, `kurgal_mod` 74) and jewel, waystone and Altered
+  Collarbone (`breach_desecration`) mods. Domain `reforged` holds 14 placeholders
+  (`ReforgedPrefix1-7`, `ReforgedSuffix1-7`, no name or text), which say nothing about the
+  reforge material: the second clarification stays open.
+- 2026-12-12 — **T1 → T5: RePoE does not say which essence, alloy or bone adds which mod.**
+  RePoE's essence exporter is PoE1-shaped and `essences.json` is not published for PoE2 (404).
+  - **Essences:** Path of Building PoE2's `src/Data/Essence.lua` (1.0 export, 2026-12-11) maps
+    76 essences to a mod id per item class; all 129 ids exist in RePoE 1.0, and its class keys
+    are `item_classes` keys (`TowerShield`, `Warstaff`, `TrapTool`). Whether to use it is the
+    open clarification above.
+  - **Alloys:** 13 alloy items in `base_items`, 63 `Alloy*` mods in `mods.json` (spawn weight
+    0); neither source links an alloy to its mods. Hand-written in T5.
+  - **Bones:** 12 items; `base_items` descriptions name what each desecrates (Jawbone: weapon or
+    quiver; Rib: armour; Collarbone: amulet, ring or belt; Cranium: jewel; Vertebrae: waystone;
+    Altered Collarbone: jewellery with "otherworldly modifiers"), and `drop_level` is 25 / 61 /
+    75 for Gnawed / Preserved / Ancient. The level limits (Gnawed "Maximum Item Level: 64",
+    Ancient "Minimum Modifier Level: 40") are in neither source. Hand-written in T5.
+- 2026-12-12 — **T1: the samples sit where T2 creates the crate,**
+  `crates/item-engine/tests/data/repoe/`; T2 moves them if the crate lands elsewhere.
 - 2026-12-10 — **T2: RePoE is the mod-data source, Path of Building the cross-check.** RePoE
   is plain JSON and updated about a day after the last patch; Path of Building took 3-7 days
   and needs Lua parsing. The converter is the only code that knows the source format.

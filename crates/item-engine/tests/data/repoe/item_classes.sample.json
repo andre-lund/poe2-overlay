@@ -1,0 +1,12 @@
+{
+  "Buckler": {
+    "category": "[Buckler]",
+    "category_id": "Buckler",
+    "name": "Bucklers"
+  },
+  "Bow": {
+    "category": "[Bow]",
+    "category_id": "Bow",
+    "name": "Bows"
+  }
+}
