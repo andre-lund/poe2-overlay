@@ -53,11 +53,15 @@ the pre-1.0 screenshots? Needs one operator screenshot per tab at 1440 height. |
   is derived, and the derivation gives the copied tier for all 18 mods of the buckler, bow and
   sceptre fixtures. Samples for the buckler and the Torment Thirst bow in
   `crates/item-engine/tests/data/repoe/`. Essences, alloys and bones: not in RePoE.
-- [ ] **T2** — Engine crate with the mod table: the trimmed table type, the RePoE converter,
+- [x] **T2** — Engine crate with the mod table: the trimmed table type, the RePoE converter,
   the essence map from Path of Building's `Essence.lua`, download with cache, refresh at
   startup and at most daily, keep the old table on failure, expose the data's game version.
   Verify: converter unit tests on the T1 samples and a trimmed `Essence.lua` sample; the crate
   builds with no Tauri dependency.
+  **Done:** 13 offline engine tests (the 12 buckler and bow fixture tiers, essence resolution,
+  cache round trip, freshness) and an ignored live test pass; `cargo tree` shows no Tauri or
+  GTK. Installed overlay, first start: downloaded and saved `mod-table.json` (game version
+  1.0.0.2.4, 52 classes, 3,144 mods, 81 essences); second start loaded it without downloading.
 - [ ] **T3** — Item state: from the engine's input type, match mods on item class + affix
   name + tier; derive open prefixes and suffixes (with base-specific caps), crafted and
   desecrated slot use, fracturable count, blocking states, and "best tier reachable at this
@@ -102,6 +106,31 @@ the pre-1.0 screenshots? Needs one operator screenshot per tab at 1440 height. |
 
 ## Decision log
 
+- 2026-12-12 — **T2: the engine crate owns the download and the disk cache; the overlay
+  starts it in T2** (operator decisions).
+  - **Crate:** `crates/item-engine/`, its own `Cargo.lock` for standalone tests. The overlay
+    depends on it by path, with no Cargo workspace: the release build and `install.sh` read
+    `src-tauri/target`.
+  - **Engine API:** `convert::build` (sources → table) and `store::{download, refresh, load,
+    save, is_fresh}`. The caller asks `is_fresh` and keeps its own table when `refresh` fails.
+  - **Overlay:** `mod_table.rs` loads `mod-table.json` from the app cache folder
+    (`~/.cache/io.olund.poe2overlay/`) at startup, downloads again in the background when it is
+    a day old or missing, and holds it in state. It uses the pricing client. A refresh while
+    running comes with T7, which reads the table on each check.
+  - **Sources:** RePoE `version.txt` (the game version), `mods`, `mods_by_base`, `base_items`
+    and `item_classes` (`.min.json`), and Path of Building's `dev` `Essence.lua`. That is about
+    1.1 MB compressed, downloaded whole once a day. reqwest's `gzip` feature unifies across the
+    build, so the overlay's trade2 and poe.ninja requests accept compressed replies too.
+  - **All or nothing:** any failed download or parse keeps the previous table.
+  - **Table, schema 1:** classes by the copy's class name, each with its prefix/suffix pools
+    (mod family → mod ids, tier 1 first; identical pools stored once) and base name → pool
+    indices. The mods any pool or essence names; essence name → class name → mod id. On
+    1.0.0.2.4: 52 classes, 3,144 mods, 81 essences, 1.4 MB.
+  - **Display-only essence mods** (`EssenceDisplay*`, RePoE generation type `unique`) are kept
+    as neither prefix nor suffix; what such an essence does is T5's.
+  - **Not read yet:** the corrupted and unique pools, and `mods_by_base`'s `conditional_mods`
+    (15 tag-set entries in wands, staves and hidden items, listing spell-element mods).
+  - **Correction to T1:** `Essence.lua` has 82 entries, 81 naming mods, not 76.
 - 2026-12-12 — **T2, T5: essences come from Path of Building's `Essence.lua`** (operator
   decision), a second source the converter downloads and caches like RePoE, never checked in.
   It narrows the 2026-12-10 "Path of Building the cross-check" entry for essences only.

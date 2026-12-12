@@ -28,6 +28,7 @@ serde_json = "1"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
 urlencoding = "2"                # percent-encode the league into the trade2 search path segment
 regex = "1"                      # item-text + stat-line parsing (level/quality/tier/value extraction)
+item-engine = { path = "../crates/item-engine" }  # plan 0005: mod table for the Craft tool (ADR-0008)
 
 # --- Linux platform seams (ADR-0001/0002; Windows counterparts land in plan 0002) ---
 # The layer-shell + GTK deps need system libs: `pacman -S gtk-layer-shell gtk3`.

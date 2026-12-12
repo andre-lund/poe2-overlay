@@ -622,6 +622,11 @@ impl Pricing {
         }
     }
 
+    /// The warm HTTP client, shared with the mod-table download (plan 0005 T2).
+    pub fn client(&self) -> reqwest::Client {
+        self.client.clone()
+    }
+
     /// Override the active league (T5 league selector). `None` reverts to auto
     /// (current challenge league). Persists to the next hotkey check too.
     pub fn set_league(&self, league: Option<String>) {

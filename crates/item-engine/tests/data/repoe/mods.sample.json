@@ -4875,5 +4875,29 @@
     "text": "(20-10)% reduced [Attributes|Attribute] Requirements",
     "type": "LocalAttributeRequirements",
     "grants_skill_gems": []
+  },
+  "EssenceDisplayDefences1": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "unique",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "EssenceDisplayDefences"
+    ],
+    "implicit_tags": [],
+    "name": "",
+    "required_level": 1,
+    "spawn_weights": [],
+    "stats": [
+      {
+        "id": "essence_grants_armour_evasion_energy_shield_+%",
+        "max": 42,
+        "min": 27
+      }
+    ],
+    "text": "(27-42)% increased [Armour], [Evasion] and [EnergyShield|Energy Shield]",
+    "type": "EssenceDisplayDefences",
+    "grants_skill_gems": []
   }
 }

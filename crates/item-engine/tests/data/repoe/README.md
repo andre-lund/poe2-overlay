@@ -17,7 +17,8 @@ The four files are one consistent subset around two item fixtures in
 - `mods_by_base.sample.json`: each base's tag-set entry, with its `bases` list whole and its
   `prefix`/`suffix` pools cut to the mod families the fixture's mods belong to (every tier kept),
   plus one `corrupted` family to show that pool's shape.
-- `mods.sample.json`: every mod record those entries name, whole.
+- `mods.sample.json`: every mod record those entries name, whole, plus `EssenceDisplayDefences1`,
+  the display-only mod Lesser Essence of Enhancement adds to bucklers (`../pob/`, added in T2).
 
 Each fixture mod's copied tier is its rank by required level, highest first, within its family in
 the base's entry.

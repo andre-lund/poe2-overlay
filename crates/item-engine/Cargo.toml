@@ -1,0 +1,19 @@
+[package]
+name = "item-engine"
+version = "0.1.0"
+description = "PoE2 item engine: the mod table and crafting rules behind the overlay's Craft tool (ADR-0008)"
+authors = ["André Lund <olund.dev@pm.me>"]
+edition = "2021"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+regex = "1"                      # Path of Building `Essence.lua` line parser
+# Mod-data download (plan 0005 T2). gzip: the RePoE files are about 1.1 MB compressed
+# against 17 MB plain. Cargo unifies features, so the overlay's client gains gzip too.
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "gzip"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt", "macros"] }  # the ignored live download test

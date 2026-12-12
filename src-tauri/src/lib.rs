@@ -11,6 +11,7 @@ mod cheatsheet;
 mod clipboard;
 mod danger;
 mod hotkey;
+mod mod_table;
 mod overlay;
 mod trade;
 
@@ -141,7 +142,11 @@ pub fn run() {
                 Err(e) => eprintln!("[hotkey] input synth unavailable ({e}); item copy disabled"),
             }
             // Warm pricing client + caches kept in state across checks (T4, ADR-0004).
-            app.manage(trade::Pricing::new());
+            let pricing = trade::Pricing::new();
+            // The Craft tool's mod table, loaded or downloaded in the background on the
+            // same client (plan 0005 T2).
+            mod_table::start(app.handle(), pricing.client());
+            app.manage(pricing);
             // Persistent X11 clipboard owner for the regex cheat-sheet write (T8, ADR-0006).
             match clipboard::Clip::build() {
                 Ok(clip) => {
