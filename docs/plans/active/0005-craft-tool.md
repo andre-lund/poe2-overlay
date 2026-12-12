@@ -36,10 +36,6 @@ weights yet; licence open); trade searches for a finished item's value; jewels, 
 tablets, flasks and charms; Socketables, Breach and Expedition tabs; reading general slots
 or the bag; tracking spending; the Windows capture (plan 0002).
 
-[NEEDS CLARIFICATION: essences from Path of Building's generated `Essence.lua` (a second
-downloaded source the converter parses) or hand-written like alloys and bones? RePoE does not
-carry the mapping (T1). | gates: T5]
-
 [NEEDS CLARIFICATION: what does the 1.0 reforge material do exactly (its name, whether the
 player picks the mod it replaces), and how do the fractured mods it makes and an unrevealed
 desecrated mod appear in the advanced copy? Needs in-game copies. | gates: T3, T5]
@@ -58,8 +54,9 @@ the pre-1.0 screenshots? Needs one operator screenshot per tab at 1440 height. |
   sceptre fixtures. Samples for the buckler and the Torment Thirst bow in
   `crates/item-engine/tests/data/repoe/`. Essences, alloys and bones: not in RePoE.
 - [ ] **T2** — Engine crate with the mod table: the trimmed table type, the RePoE converter,
-  download with cache, refresh at startup and at most daily, keep the old table on failure,
-  expose the data's game version. Verify: converter unit tests on the T1 samples; the crate
+  the essence map from Path of Building's `Essence.lua`, download with cache, refresh at
+  startup and at most daily, keep the old table on failure, expose the data's game version.
+  Verify: converter unit tests on the T1 samples and a trimmed `Essence.lua` sample; the crate
   builds with no Tauri dependency.
 - [ ] **T3** — Item state: from the engine's input type, match mods on item class + affix
   name + tier; derive open prefixes and suffixes (with base-specific caps), crafted and
@@ -105,6 +102,18 @@ the pre-1.0 screenshots? Needs one operator screenshot per tab at 1440 height. |
 
 ## Decision log
 
+- 2026-12-12 — **T2, T5: essences come from Path of Building's `Essence.lua`** (operator
+  decision), a second source the converter downloads and caches like RePoE, never checked in.
+  It narrows the 2026-12-10 "Path of Building the cross-check" entry for essences only.
+  - **Why:** it is generated from the game files, and its mod ids and class keys are RePoE's
+    (T1). A hand-written table of 76 essences across about 30 classes would go stale unnoticed.
+  - **Branch:** `dev` (`raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/
+    dev/src/Data/Essence.lua`). On 2026-12-12 `master` still has the pre-1.0 classes (no
+    `TowerShield`, `Targe` or `CrestShield` keys).
+  - **Cost:** the converter parses one generated Lua table shape (essence id → `name`, `type`,
+    `tierLevel`, `mods` = class key → mod id). It lags RePoE by days after a patch; until it
+    catches up, an essence whose mod id RePoE no longer has is left out of the moves, never
+    guessed.
 - 2026-12-12 — **T1: the fields, from RePoE 1.0.0.2.4** (files dated 2026-12-12 02:58 GMT,
   about a day after launch).
   - **Item class:** `base_items[id].item_class` is a key into `item_classes.json`, whose `name`
