@@ -1,0 +1,153 @@
+//! The Craft tool's input (plan 0005 T3): a parsed copy mapped to the item engine's own
+//! item type, which the engine reads against the mod table.
+
+use crate::trade::ParsedItem;
+use item_engine::{Item, Rarity};
+
+/// The engine's view of a parsed copy; `None` for anything but a normal, magic, rare or
+/// unique item with an item level (currency, gems and the like).
+#[allow(dead_code)] // first called by the Craft tool (T7)
+pub fn engine_item(p: &ParsedItem) -> Option<Item> {
+    let rarity = match p.rarity.as_str() {
+        "Normal" => Rarity::Normal,
+        "Magic" => Rarity::Magic,
+        "Rare" => Rarity::Rare,
+        "Unique" => Rarity::Unique,
+        _ => return None,
+    };
+    Some(Item {
+        class: p.item_class.clone(),
+        // The base line of a rare or unique; the name line otherwise (parse.rs).
+        base: p.base_type.clone(),
+        rarity,
+        item_level: p.ilvl?,
+        affixes: p.affixes.clone(),
+        corrupted: p.props.corrupted,
+        mirrored: p.props.mirrored,
+        unidentified: p.props.unidentified,
+        sanctified: p.props.sanctified,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    //! The six item fixtures (`trade/fixtures/`) through the parser, this mapping and the
+    //! engine, against the engine's RePoE 1.0 samples (`crates/item-engine/tests/data/`).
+
+    use super::*;
+    use crate::trade::parse_item;
+    use item_engine::convert::{build, Sources};
+    use item_engine::state::{Block, Slots};
+    use item_engine::{item_state, ItemState, ModTable, StateError};
+
+    fn sample(path: &str) -> String {
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../crates/item-engine/tests/data/");
+        std::fs::read_to_string(format!("{dir}{path}")).unwrap()
+    }
+
+    fn table() -> ModTable {
+        let sources = Sources {
+            version: "1.0.0.2.4".into(),
+            mods: sample("repoe/mods.sample.json"),
+            mods_by_base: sample("repoe/mods_by_base.sample.json"),
+            base_items: sample("repoe/base_items.sample.json"),
+            item_classes: sample("repoe/item_classes.sample.json"),
+            essences: sample("pob/Essence.sample.lua"),
+        };
+        build(&sources, 0).unwrap()
+    }
+
+    fn state(copy: &str) -> Result<ItemState, StateError> {
+        item_state(&table(), &engine_item(&parse_item(copy).unwrap()).unwrap())
+    }
+
+    /// (affix name, tier, matched family) for each header, `None` family when unmatched.
+    fn matched(s: &ItemState) -> Vec<(String, u32, Option<String>)> {
+        s.affixes
+            .iter()
+            .map(|a| {
+                let family = match a.matches.as_slice() {
+                    [one] => Some(one.family.clone()),
+                    _ => None,
+                };
+                (a.affix.name.clone().unwrap(), a.affix.tier.unwrap(), family)
+            })
+            .collect()
+    }
+
+    fn full(used: u32) -> Slots {
+        Slots { used, max: 3 }
+    }
+
+    #[test]
+    fn buckler_legacy_roll_still_matches() {
+        let s = state(include_str!("trade/fixtures/buckler_doom_bastion.txt")).unwrap();
+        assert_eq!(s.base, "Bladeguard Buckler");
+        // Adroit's +197(182-204) is under 1.0's T2 range; name and tier still match.
+        assert_eq!(
+            matched(&s),
+            [
+                ("Adroit".into(), 2, Some("LocalEvasionRating".into())),
+                ("Athlete's".into(), 3, Some("IncreasedLife".into())),
+                ("Mosquito's".into(), 6, Some("LocalEvasionAndStunThreshold".into())),
+                ("of the Phantom".into(), 1, Some("Dexterity".into())),
+                ("of Obsidian Skin".into(), 1, Some("StunThreshold".into())),
+                ("of Expulsion".into(), 3, Some("ChaosResistance".into())),
+            ]
+        );
+        assert_eq!((s.prefixes, s.suffixes), (full(3), full(3)));
+        assert_eq!((s.crafted.used, s.desecrated.used, s.fracturable), (0, 0, 6));
+        assert!(s.blocks.is_empty());
+        // Item level 81 reaches chaos resistance T1 (required level 81) and life T1.
+        assert_eq!(s.reach["ChaosResistance"].best, Some(1));
+        assert_eq!(s.reach["IncreasedLife"].best, Some(1));
+    }
+
+    #[test]
+    fn bow_uses_its_desecrated_and_crafted_slots() {
+        let s = state(include_str!("trade/fixtures/bow_torment_thirst.txt")).unwrap();
+        assert_eq!(s.base, "Artillery Bow");
+        assert!(matched(&s).iter().all(|(_, _, family)| family.is_some()), "{:?}", matched(&s));
+        assert_eq!((s.prefixes, s.suffixes), (full(3), full(3)));
+        assert_eq!((s.crafted, s.desecrated), (Slots { used: 1, max: 1 }, Slots { used: 1, max: 1 }));
+        // Six mods, less the desecrated one.
+        assert_eq!(s.fracturable, 5);
+        // Item level 45 is below lightning damage T1, so its best is a lower tier.
+        let lightning = s.reach["LocalLightningDamage"];
+        assert!(lightning.best.is_some_and(|t| t > 1) && lightning.tiers > 7, "{lightning:?}");
+    }
+
+    #[test]
+    fn sceptre_with_four_base_variants_matches_through_one_pool() {
+        let s = state(include_str!("trade/fixtures/sceptre_skull_song.txt")).unwrap();
+        assert_eq!(s.base, "Shrine Sceptre");
+        assert!(matched(&s).iter().all(|(_, _, family)| family.is_some()), "{:?}", matched(&s));
+        assert_eq!((s.prefixes, s.suffixes, s.fracturable), (full(3), full(3), 6));
+    }
+
+    #[test]
+    fn plain_copy_needs_an_advanced_copy() {
+        assert_eq!(state(include_str!("trade/fixtures/bow_victory_bane.txt")), Err(StateError::NeedsAdvancedCopy));
+    }
+
+    #[test]
+    fn pre_1_0_shield_class_is_unknown() {
+        // A unique Hardwood Targe copied before 1.0 split shields into three classes.
+        assert_eq!(
+            state(include_str!("trade/fixtures/shield_arvils_wheel.txt")),
+            Err(StateError::UnknownClass("Shields".into()))
+        );
+    }
+
+    #[test]
+    fn waystone_reports_its_unknown_mod_and_corruption() {
+        let s = state(include_str!("trade/fixtures/waystone_profane_bearings.txt")).unwrap();
+        // "Flaming" (a 0.5 suffix) is not in 1.0's waystone suffixes: reported, not guessed.
+        let unknown: Vec<String> =
+            matched(&s).into_iter().filter(|(_, _, f)| f.is_none()).map(|(n, _, _)| n).collect();
+        assert_eq!(unknown, ["Flaming"]);
+        assert_eq!(s.blocks, [Block::Corrupted]);
+        // Waystones are out of the Craft tool's scope: their affix limits are not modelled.
+        assert_eq!(s.suffixes.used, 6);
+    }
+}

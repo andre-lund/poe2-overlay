@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 /// Bumped whenever the table's shape or meaning changes, so a table cached by an older
 /// release is downloaded again rather than misread.
-pub const SCHEMA: u32 = 1;
+pub const SCHEMA: u32 = 2;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ModTable {
@@ -26,10 +26,21 @@ pub struct ModTable {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ItemClass {
-    /// Base name → indices into `pools`. Bases that share a name share a pool today;
-    /// more than one index means they differ and the name alone is ambiguous.
-    pub bases: BTreeMap<String, Vec<usize>>,
+    /// Base name → its variants. Bases that share a name are one variant today; more
+    /// than one means they differ and the name alone is ambiguous.
+    pub bases: BTreeMap<String, Vec<Base>>,
     pub pools: Vec<Pool>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Base {
+    /// Index into the class's `pools`.
+    pub pool: usize,
+    /// Change to the prefixes and suffixes allowed, from the base's implicits
+    /// (`local_maximum_prefixes_allowed_+`, `local_maximum_suffixes_allowed_+`):
+    /// +2 / -2 on a Penumbra Ring, 0 / 0 on most bases.
+    pub prefix_limit_change: i32,
+    pub suffix_limit_change: i32,
 }
 
 /// The prefixes and suffixes that roll on one set of bases, by mod family, each

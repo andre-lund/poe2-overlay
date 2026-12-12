@@ -80,6 +80,9 @@ pub struct ParsedItem {
     /// Count from the `Stack Size: n/m` line (plan 0004 T3); `None` when absent.
     pub stack_size: Option<u32>,
     pub stats: Vec<ItemStat>,
+    /// The advanced copy's prefix and suffix headers, for the Craft tool (plan 0005 T3);
+    /// empty for a plain copy.
+    pub affixes: Vec<item_engine::Affix>,
     pub props: ItemProps,
 }
 

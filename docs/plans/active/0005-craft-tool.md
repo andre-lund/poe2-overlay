@@ -37,8 +37,9 @@ tablets, flasks and charms; Socketables, Breach and Expedition tabs; reading gen
 or the bag; tracking spending; the Windows capture (plan 0002).
 
 [NEEDS CLARIFICATION: what does the 1.0 reforge material do exactly (its name, whether the
-player picks the mod it replaces), and how do the fractured mods it makes and an unrevealed
-desecrated mod appear in the advanced copy? Needs in-game copies. | gates: T3, T5]
+player picks the mod it replaces), and how do the fractured mods it makes, an unrevealed
+desecrated mod and a revealed Abyssal-lord mod (Amanamu's, of Ulaman, of Kurgal) appear in the
+advanced copy? Needs in-game copies. | gates: T3, T5]
 
 [NEEDS CLARIFICATION: are the 1.0 Currency and Essence tab layouts and the count font as in
 the pre-1.0 screenshots? Needs one operator screenshot per tab at 1440 height. | gates: T9]
@@ -68,6 +69,8 @@ the pre-1.0 screenshots? Needs one operator screenshot per tab at 1440 height. |
   item level" per mod family; unknown mods reported, never guessed. The overlay maps
   `ParsedItem` to the input type. Verify: unit tests on the six fixtures in
   `src-tauri/src/trade/fixtures/`, including the legacy-range buckler.
+  **Built 2026-12-12, not ticked:** the six fixture tests pass; it is ticked once in-game copies
+  answer the reforge clarification above (Decision log).
 - [ ] **T4** — Wish lists: the saved profile shape (ADR-0008), nine slot types, must-have and
   nice-to-have entries with minimum tier, the worn piece per slot, seeding a list from a
   copied worn piece with its tiers as the minimums, and a search over the mod families that
@@ -106,6 +109,36 @@ the pre-1.0 screenshots? Needs one operator screenshot per tab at 1440 height. |
 
 ## Decision log
 
+- 2026-12-12 — **T3: item state built; ticked once in-game copies confirm the headers still
+  open** (fractured, reforged, unrevealed desecrated, Abyssal-lord).
+  - **Input:** the engine's own `Item`: class, base line, rarity, item level, the affix
+    headers, and the corrupted, mirrored, unidentified and sanctified flags. The parser keeps
+    each prefix/suffix header (side, source word, affix name, tier) in `ParsedItem.affixes`,
+    beside the stat lines pricing reads; `craft::engine_item` maps it. A source word other than
+    Crafted, Desecrated or Fractured is kept as shown; a header with no name or tier still
+    takes its slot.
+  - **Matching:** side + affix name + tier in the base's pool, whatever the source word. On
+    gear, two families can share a name at one tier (maces, swords, wands, talismans): both
+    are reported, none picked. The header's tags could tell them apart later.
+  - **Base:** the exact base line, else the longest base name the line contains (magic items).
+  - **Affix limits:** Path of Building's rule (`Classes/Item.lua`): 1 per side on magic items
+    and 3 on rares, moved by the base's implicit and held to 0-2 and 0-6. 13 amulet and ring
+    bases change it (Penumbra Ring +2 / -2); table schema 2 carries the change per base.
+    Jewels and waystones are not modelled (out of scope).
+  - **Fracturable:** regular and crafted mods. Crafted ones counting is an assumption to
+    check in game (operator, 2026-12-12: not known).
+  - **Blocks:** corrupted, mirrored, unidentified, sanctified, unique. Which moves each one
+    rules out is T5's.
+  - **Abyssal-lord mods** (Amanamu's, of Ulaman, of Kurgal) are not in RePoE's per-base
+    pools: they roll only through an omen's hidden tag. They show as unknown and still count
+    as the desecrated mod (operator, 2026-12-12: defer until a copy exists).
+  - **T3 → T7: the price check copies with plain Ctrl+C**, which has no affix headers; the
+    engine answers such a copy with "needs an advanced copy". The Craft tool's key must send
+    Ctrl+Alt+C.
+  - **Fixtures:** the buckler (with its legacy Adroit roll), the Torment Thirst bow and the
+    sceptre match all six mods. The plain bow copy needs an advanced copy. Arvil's Wheel's
+    pre-1.0 "Shields" class is unknown. The waystone's 0.5 suffix "Flaming" is not in 1.0
+    and is reported unknown. The samples gained the sceptre, waystone and Penumbra Ring cases.
 - 2026-12-12 — **T2: the engine crate owns the download and the disk cache; the overlay
   starts it in T2** (operator decisions).
   - **Crate:** `crates/item-engine/`, its own `Cargo.lock` for standalone tests. The overlay

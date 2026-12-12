@@ -9,6 +9,7 @@
 
 mod cheatsheet;
 mod clipboard;
+mod craft;
 mod danger;
 mod hotkey;
 mod mod_table;

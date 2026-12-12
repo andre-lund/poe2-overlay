@@ -152,6 +152,15 @@ mod tests {
         let bucklers = &t.classes["Bucklers"];
         assert_eq!(bucklers.bases["Bladeguard Buckler"].len(), 1);
         assert!(t.essences.len() > 70);
+        let changed: Vec<&String> = t
+            .classes
+            .values()
+            .flat_map(|c| &c.bases)
+            .filter(|(_, v)| v.iter().any(|b| b.prefix_limit_change != 0 || b.suffix_limit_change != 0))
+            .map(|(name, _)| name)
+            .collect();
+        eprintln!("bases with affix limit changes: {changed:?}");
+        assert!(changed.contains(&&"Penumbra Ring".to_string()));
         assert!(t.essences.values().flat_map(|m| m.values()).all(|id| t.mods.contains_key(id)));
     }
 }

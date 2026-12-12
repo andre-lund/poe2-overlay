@@ -75,5 +75,172 @@
       "level": 45,
       "strength": 0
     }
+  },
+  "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6a": {
+    "domain": "item",
+    "drop_level": 26,
+    "implicits": [],
+    "inventory_height": 3,
+    "inventory_width": 2,
+    "inherits_from": "Metadata/Items/Sceptres/AbstractSceptre",
+    "item_class": "Sceptre",
+    "name": "Shrine Sceptre",
+    "properties": {},
+    "release_state": "released",
+    "tags": [
+      "fire_implicit_skill",
+      "sceptre",
+      "onehand",
+      "default"
+    ],
+    "visual_identity": {
+      "dds_file": "Art/2DItems/Weapons/OneHandWeapons/Scepters/Basetypes/Sceptre06a.dds",
+      "id": "FourSceptre6a"
+    },
+    "requirements": {
+      "dexterity": 0,
+      "intelligence": 38,
+      "level": 26,
+      "strength": 17
+    },
+    "skills_granted": [
+      "Metadata/Items/Gems/SkillGemPurityOfFire"
+    ]
+  },
+  "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6b": {
+    "domain": "item",
+    "drop_level": 26,
+    "implicits": [],
+    "inventory_height": 3,
+    "inventory_width": 2,
+    "inherits_from": "Metadata/Items/Sceptres/AbstractSceptre",
+    "item_class": "Sceptre",
+    "name": "Shrine Sceptre",
+    "properties": {},
+    "release_state": "released",
+    "tags": [
+      "cold_implicit_skill",
+      "sceptre",
+      "onehand",
+      "default"
+    ],
+    "visual_identity": {
+      "dds_file": "Art/2DItems/Weapons/OneHandWeapons/Scepters/Basetypes/Sceptre06b.dds",
+      "id": "FourSceptre6b"
+    },
+    "requirements": {
+      "dexterity": 0,
+      "intelligence": 38,
+      "level": 26,
+      "strength": 17
+    },
+    "skills_granted": [
+      "Metadata/Items/Gems/SkillGemPurityOfIce"
+    ]
+  },
+  "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6c": {
+    "domain": "item",
+    "drop_level": 26,
+    "implicits": [],
+    "inventory_height": 3,
+    "inventory_width": 2,
+    "inherits_from": "Metadata/Items/Sceptres/AbstractSceptre",
+    "item_class": "Sceptre",
+    "name": "Shrine Sceptre",
+    "properties": {},
+    "release_state": "released",
+    "tags": [
+      "lightning_implicit_skill",
+      "sceptre",
+      "onehand",
+      "default"
+    ],
+    "visual_identity": {
+      "dds_file": "Art/2DItems/Weapons/OneHandWeapons/Scepters/Basetypes/Sceptre06c.dds",
+      "id": "FourSceptre6c"
+    },
+    "requirements": {
+      "dexterity": 0,
+      "intelligence": 38,
+      "level": 26,
+      "strength": 17
+    },
+    "skills_granted": [
+      "Metadata/Items/Gems/SkillGemPurityOfLightning"
+    ]
+  },
+  "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptreUnique1": {
+    "domain": "item",
+    "drop_level": 26,
+    "implicits": [],
+    "inventory_height": 3,
+    "inventory_width": 2,
+    "inherits_from": "Metadata/Items/Sceptres/AbstractSceptre",
+    "item_class": "Sceptre",
+    "name": "Shrine Sceptre",
+    "properties": {},
+    "release_state": "released",
+    "tags": [
+      "sceptre",
+      "onehand",
+      "default"
+    ],
+    "visual_identity": {
+      "dds_file": "Art/2DItems/Weapons/OneHandWeapons/Scepters/Basetypes/Sceptre06c.dds",
+      "id": "FourSceptre6c"
+    },
+    "requirements": {
+      "dexterity": 0,
+      "intelligence": 38,
+      "level": 26,
+      "strength": 17
+    },
+    "skills_granted": [
+      "Metadata/Items/Gems/SkillGemImpurity"
+    ]
+  },
+  "Metadata/Items/Maps/MapKeyTier15": {
+    "domain": "area",
+    "drop_level": 79,
+    "implicits": [],
+    "inventory_height": 1,
+    "inventory_width": 1,
+    "inherits_from": "Metadata/Items/Maps/AbstractMap",
+    "item_class": "Map",
+    "name": "Waystone (Tier 15)",
+    "properties": {},
+    "release_state": "released",
+    "tags": [
+      "high_level_map",
+      "map_key_high",
+      "map",
+      "default"
+    ],
+    "visual_identity": {
+      "dds_file": "Art/2DItems/Maps/EndgameMaps/EndgameMap15.dds",
+      "id": "MapKeyTier15"
+    }
+  },
+  "Metadata/Items/Rings/FourRingLake3": {
+    "domain": "item",
+    "drop_level": 1,
+    "implicits": [
+      "RingImplicitPrefixSuffixAllowed3"
+    ],
+    "inventory_height": 1,
+    "inventory_width": 1,
+    "inherits_from": "Metadata/Items/Rings/AbstractRing",
+    "item_class": "Ring",
+    "name": "Penumbra Ring",
+    "properties": {},
+    "release_state": "released",
+    "tags": [
+      "ring",
+      "default"
+    ],
+    "visual_identity": {
+      "dds_file": "Art/2DItems/Rings/LakeRing3.dds",
+      "id": "FourRingLake3"
+    }
   }
 }

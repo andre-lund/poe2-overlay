@@ -3,7 +3,7 @@
 //! The only code that knows either format.
 
 use crate::essence;
-use crate::table::{ItemClass, Mod, ModTable, Pool, Side, SCHEMA};
+use crate::table::{Base, ItemClass, Mod, ModTable, Pool, Side, SCHEMA};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -32,12 +32,30 @@ struct RawMod {
     groups: Vec<String>,
     required_level: u32,
     text: Option<String>,
+    #[serde(default)]
+    stats: Vec<RawStat>,
+}
+
+#[derive(Deserialize)]
+struct RawStat {
+    id: String,
+    min: i32,
 }
 
 #[derive(Deserialize)]
 struct Named {
     name: String,
 }
+
+#[derive(Deserialize)]
+struct RawBase {
+    name: String,
+    #[serde(default)]
+    implicits: Vec<String>,
+}
+
+const PREFIXES_ALLOWED: &str = "local_maximum_prefixes_allowed_+";
+const SUFFIXES_ALLOWED: &str = "local_maximum_suffixes_allowed_+";
 
 /// One tag-set entry of `mods_by_base`: its base ids, and per pool (`prefix`, `suffix`,
 /// `corrupted`, ...) per mod family, mod id → required level. `conditional_mods` is not
@@ -58,7 +76,7 @@ pub fn build(src: &Sources, fetched_at: u64) -> Result<ModTable, String> {
     }
     let raw_mods: HashMap<String, RawMod> = parse("mods", &src.mods)?;
     let by_base: BTreeMap<String, BTreeMap<String, RawEntry>> = parse("mods_by_base", &src.mods_by_base)?;
-    let base_names: HashMap<String, Named> = parse("base_items", &src.base_items)?;
+    let raw_bases: HashMap<String, RawBase> = parse("base_items", &src.base_items)?;
     let class_names: HashMap<String, Named> = parse("item_classes", &src.item_classes)?;
 
     let mut keep = BTreeSet::new();
@@ -83,10 +101,24 @@ pub fn build(src: &Sources, fetched_at: u64) -> Result<ModTable, String> {
                     item_class.pools.len() - 1
                 }
             };
-            for base in entry.bases.iter().filter_map(|id| base_names.get(id)) {
-                let pools = item_class.bases.entry(base.name.clone()).or_default();
-                if !pools.contains(&index) {
-                    pools.push(index);
+            for raw in entry.bases.iter().filter_map(|id| raw_bases.get(id)) {
+                let stat = |id: &str| -> i32 {
+                    raw.implicits
+                        .iter()
+                        .filter_map(|m| raw_mods.get(m))
+                        .flat_map(|m| &m.stats)
+                        .filter(|s| s.id == id)
+                        .map(|s| s.min)
+                        .sum()
+                };
+                let base = Base {
+                    pool: index,
+                    prefix_limit_change: stat(PREFIXES_ALLOWED),
+                    suffix_limit_change: stat(SUFFIXES_ALLOWED),
+                };
+                let variants = item_class.bases.entry(raw.name.clone()).or_default();
+                if !variants.contains(&base) {
+                    variants.push(base);
                 }
             }
         }

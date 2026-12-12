@@ -159,5 +159,380 @@
         }
       }
     }
+  },
+  "Sceptres": {
+    "sceptre,onehand,default": {
+      "bases": [
+        "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre2",
+        "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre3",
+        "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre4",
+        "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre5",
+        "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre7",
+        "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre9",
+        "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre11",
+        "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre12",
+        "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre13",
+        "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptreUnique1"
+      ],
+      "mods": {
+        "prefix": {
+          "LocalIncreasedSpiritPercent": {
+            "LocalIncreasedSpiritPercent1": 1,
+            "LocalIncreasedSpiritPercent2": 8,
+            "LocalIncreasedSpiritPercent3": 16,
+            "LocalIncreasedSpiritPercent4": 33,
+            "LocalIncreasedSpiritPercent5": 46,
+            "LocalIncreasedSpiritPercent6": 60,
+            "LocalIncreasedSpiritPercent7": 75,
+            "LocalIncreasedSpiritPercent8": 82
+          },
+          "AlliesInPresenceAddedLightningDamage": {
+            "NearbyAlliesAddedLightningDamage1": 1,
+            "NearbyAlliesAddedLightningDamage2": 8,
+            "NearbyAlliesAddedLightningDamage3": 16,
+            "NearbyAlliesAddedLightningDamage4": 33,
+            "NearbyAlliesAddedLightningDamage5": 46,
+            "NearbyAlliesAddedLightningDamage6": 54,
+            "NearbyAlliesAddedLightningDamage7": 60,
+            "NearbyAlliesAddedLightningDamage8": 65,
+            "NearbyAlliesAddedLightningDamage9": 75
+          },
+          "IncreasedMana": {
+            "IncreasedMana1": 1,
+            "IncreasedMana2": 6,
+            "IncreasedMana3": 16,
+            "IncreasedMana4": 25,
+            "IncreasedMana5": 33,
+            "IncreasedMana6": 38,
+            "IncreasedMana7": 46,
+            "IncreasedMana8": 54,
+            "IncreasedMana9": 60,
+            "IncreasedMana10": 65,
+            "IncreasedMana11": 70
+          }
+        },
+        "suffix": {
+          "ManaRegeneration": {
+            "ManaRegeneration1": 1,
+            "ManaRegeneration2": 18,
+            "ManaRegeneration3": 29,
+            "ManaRegeneration4": 42,
+            "ManaRegeneration5": 55,
+            "ManaRegeneration6": 79
+          },
+          "MinionLife": {
+            "MinionLife1": 2,
+            "MinionLife2": 16,
+            "MinionLife3": 32,
+            "MinionLife4": 48,
+            "MinionLife5": 64,
+            "MinionLife6": 80
+          },
+          "Intelligence": {
+            "Intelligence1": 1,
+            "Intelligence2": 11,
+            "Intelligence3": 22,
+            "Intelligence4": 33,
+            "Intelligence5": 44,
+            "Intelligence6": 55,
+            "Intelligence7": 66,
+            "Intelligence8": 74
+          }
+        }
+      }
+    },
+    "fire_implicit_skill,sceptre,onehand,default": {
+      "bases": [
+        "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6a"
+      ],
+      "mods": {
+        "prefix": {
+          "LocalIncreasedSpiritPercent": {
+            "LocalIncreasedSpiritPercent1": 1,
+            "LocalIncreasedSpiritPercent2": 8,
+            "LocalIncreasedSpiritPercent3": 16,
+            "LocalIncreasedSpiritPercent4": 33,
+            "LocalIncreasedSpiritPercent5": 46,
+            "LocalIncreasedSpiritPercent6": 60,
+            "LocalIncreasedSpiritPercent7": 75,
+            "LocalIncreasedSpiritPercent8": 82
+          },
+          "AlliesInPresenceAddedLightningDamage": {
+            "NearbyAlliesAddedLightningDamage1": 1,
+            "NearbyAlliesAddedLightningDamage2": 8,
+            "NearbyAlliesAddedLightningDamage3": 16,
+            "NearbyAlliesAddedLightningDamage4": 33,
+            "NearbyAlliesAddedLightningDamage5": 46,
+            "NearbyAlliesAddedLightningDamage6": 54,
+            "NearbyAlliesAddedLightningDamage7": 60,
+            "NearbyAlliesAddedLightningDamage8": 65,
+            "NearbyAlliesAddedLightningDamage9": 75
+          },
+          "IncreasedMana": {
+            "IncreasedMana1": 1,
+            "IncreasedMana2": 6,
+            "IncreasedMana3": 16,
+            "IncreasedMana4": 25,
+            "IncreasedMana5": 33,
+            "IncreasedMana6": 38,
+            "IncreasedMana7": 46,
+            "IncreasedMana8": 54,
+            "IncreasedMana9": 60,
+            "IncreasedMana10": 65,
+            "IncreasedMana11": 70
+          }
+        },
+        "suffix": {
+          "ManaRegeneration": {
+            "ManaRegeneration1": 1,
+            "ManaRegeneration2": 18,
+            "ManaRegeneration3": 29,
+            "ManaRegeneration4": 42,
+            "ManaRegeneration5": 55,
+            "ManaRegeneration6": 79
+          },
+          "MinionLife": {
+            "MinionLife1": 2,
+            "MinionLife2": 16,
+            "MinionLife3": 32,
+            "MinionLife4": 48,
+            "MinionLife5": 64,
+            "MinionLife6": 80
+          },
+          "Intelligence": {
+            "Intelligence1": 1,
+            "Intelligence2": 11,
+            "Intelligence3": 22,
+            "Intelligence4": 33,
+            "Intelligence5": 44,
+            "Intelligence6": 55,
+            "Intelligence7": 66,
+            "Intelligence8": 74
+          }
+        }
+      }
+    },
+    "cold_implicit_skill,sceptre,onehand,default": {
+      "bases": [
+        "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6b",
+        "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre8"
+      ],
+      "mods": {
+        "prefix": {
+          "LocalIncreasedSpiritPercent": {
+            "LocalIncreasedSpiritPercent1": 1,
+            "LocalIncreasedSpiritPercent2": 8,
+            "LocalIncreasedSpiritPercent3": 16,
+            "LocalIncreasedSpiritPercent4": 33,
+            "LocalIncreasedSpiritPercent5": 46,
+            "LocalIncreasedSpiritPercent6": 60,
+            "LocalIncreasedSpiritPercent7": 75,
+            "LocalIncreasedSpiritPercent8": 82
+          },
+          "AlliesInPresenceAddedLightningDamage": {
+            "NearbyAlliesAddedLightningDamage1": 1,
+            "NearbyAlliesAddedLightningDamage2": 8,
+            "NearbyAlliesAddedLightningDamage3": 16,
+            "NearbyAlliesAddedLightningDamage4": 33,
+            "NearbyAlliesAddedLightningDamage5": 46,
+            "NearbyAlliesAddedLightningDamage6": 54,
+            "NearbyAlliesAddedLightningDamage7": 60,
+            "NearbyAlliesAddedLightningDamage8": 65,
+            "NearbyAlliesAddedLightningDamage9": 75
+          },
+          "IncreasedMana": {
+            "IncreasedMana1": 1,
+            "IncreasedMana2": 6,
+            "IncreasedMana3": 16,
+            "IncreasedMana4": 25,
+            "IncreasedMana5": 33,
+            "IncreasedMana6": 38,
+            "IncreasedMana7": 46,
+            "IncreasedMana8": 54,
+            "IncreasedMana9": 60,
+            "IncreasedMana10": 65,
+            "IncreasedMana11": 70
+          }
+        },
+        "suffix": {
+          "ManaRegeneration": {
+            "ManaRegeneration1": 1,
+            "ManaRegeneration2": 18,
+            "ManaRegeneration3": 29,
+            "ManaRegeneration4": 42,
+            "ManaRegeneration5": 55,
+            "ManaRegeneration6": 79
+          },
+          "MinionLife": {
+            "MinionLife1": 2,
+            "MinionLife2": 16,
+            "MinionLife3": 32,
+            "MinionLife4": 48,
+            "MinionLife5": 64,
+            "MinionLife6": 80
+          },
+          "Intelligence": {
+            "Intelligence1": 1,
+            "Intelligence2": 11,
+            "Intelligence3": 22,
+            "Intelligence4": 33,
+            "Intelligence5": 44,
+            "Intelligence6": 55,
+            "Intelligence7": 66,
+            "Intelligence8": 74
+          }
+        }
+      }
+    },
+    "lightning_implicit_skill,sceptre,onehand,default": {
+      "bases": [
+        "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6c",
+        "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre10"
+      ],
+      "mods": {
+        "prefix": {
+          "LocalIncreasedSpiritPercent": {
+            "LocalIncreasedSpiritPercent1": 1,
+            "LocalIncreasedSpiritPercent2": 8,
+            "LocalIncreasedSpiritPercent3": 16,
+            "LocalIncreasedSpiritPercent4": 33,
+            "LocalIncreasedSpiritPercent5": 46,
+            "LocalIncreasedSpiritPercent6": 60,
+            "LocalIncreasedSpiritPercent7": 75,
+            "LocalIncreasedSpiritPercent8": 82
+          },
+          "AlliesInPresenceAddedLightningDamage": {
+            "NearbyAlliesAddedLightningDamage1": 1,
+            "NearbyAlliesAddedLightningDamage2": 8,
+            "NearbyAlliesAddedLightningDamage3": 16,
+            "NearbyAlliesAddedLightningDamage4": 33,
+            "NearbyAlliesAddedLightningDamage5": 46,
+            "NearbyAlliesAddedLightningDamage6": 54,
+            "NearbyAlliesAddedLightningDamage7": 60,
+            "NearbyAlliesAddedLightningDamage8": 65,
+            "NearbyAlliesAddedLightningDamage9": 75
+          },
+          "IncreasedMana": {
+            "IncreasedMana1": 1,
+            "IncreasedMana2": 6,
+            "IncreasedMana3": 16,
+            "IncreasedMana4": 25,
+            "IncreasedMana5": 33,
+            "IncreasedMana6": 38,
+            "IncreasedMana7": 46,
+            "IncreasedMana8": 54,
+            "IncreasedMana9": 60,
+            "IncreasedMana10": 65,
+            "IncreasedMana11": 70
+          }
+        },
+        "suffix": {
+          "ManaRegeneration": {
+            "ManaRegeneration1": 1,
+            "ManaRegeneration2": 18,
+            "ManaRegeneration3": 29,
+            "ManaRegeneration4": 42,
+            "ManaRegeneration5": 55,
+            "ManaRegeneration6": 79
+          },
+          "MinionLife": {
+            "MinionLife1": 2,
+            "MinionLife2": 16,
+            "MinionLife3": 32,
+            "MinionLife4": 48,
+            "MinionLife5": 64,
+            "MinionLife6": 80
+          },
+          "Intelligence": {
+            "Intelligence1": 1,
+            "Intelligence2": 11,
+            "Intelligence3": 22,
+            "Intelligence4": 33,
+            "Intelligence5": 44,
+            "Intelligence6": 55,
+            "Intelligence7": 66,
+            "Intelligence8": 74
+          }
+        }
+      }
+    }
+  },
+  "Waystones": {
+    "high_level_map,map_key_high,map,default": {
+      "bases": [
+        "Metadata/Items/Maps/MapKeyTier11",
+        "Metadata/Items/Maps/MapKeyTier12",
+        "Metadata/Items/Maps/MapKeyTier13",
+        "Metadata/Items/Maps/MapKeyTier14",
+        "Metadata/Items/Maps/MapKeyTier15"
+      ],
+      "mods": {
+        "suffix": {
+          "MapMonsterStunAilmentThreshold": {
+            "MapMonsterStunAilmentThreshold3": 1
+          },
+          "MapPlayerRecoveryRate": {
+            "MapPlayerRecoveryRate3": 1
+          },
+          "MapMonsterElementalResistances": {
+            "MapMonsterElementalResistances3": 1
+          },
+          "MapPlayerEnfeeble": {
+            "MapPlayerEnfeeble1": 1
+          },
+          "MapPlayerFlaskChargeGain": {
+            "MapPlayerFlaskChargeGain3": 1
+          }
+        }
+      }
+    }
+  },
+  "Rings": {
+    "ring,default": {
+      "bases": [
+        "Metadata/Items/Rings/FourRing1",
+        "Metadata/Items/Rings/FourRing2",
+        "Metadata/Items/Rings/FourRing3",
+        "Metadata/Items/Rings/FourRing4",
+        "Metadata/Items/Rings/FourRing5",
+        "Metadata/Items/Rings/FourRing6",
+        "Metadata/Items/Rings/FourRing7",
+        "Metadata/Items/Rings/FourRing8",
+        "Metadata/Items/Rings/FourRing9",
+        "Metadata/Items/Rings/FourRing10",
+        "Metadata/Items/Rings/FourRing11",
+        "Metadata/Items/Rings/FourRing12",
+        "Metadata/Items/Rings/FourRing13a",
+        "Metadata/Items/Rings/FourRing13b",
+        "Metadata/Items/Rings/FourRing13c",
+        "Metadata/Items/Rings/FourRingB1",
+        "Metadata/Items/Rings/FourRingB2",
+        "Metadata/Items/Rings/FourRingB3",
+        "Metadata/Items/Rings/FourRingB4",
+        "Metadata/Items/Rings/FourRingB5",
+        "Metadata/Items/Rings/FourRingB6",
+        "Metadata/Items/Rings/FourRingBase",
+        "Metadata/Items/Rings/FourRingLake1",
+        "Metadata/Items/Rings/FourRingLake2",
+        "Metadata/Items/Rings/FourRingLake3",
+        "Metadata/Items/Rings/FourRingLake4",
+        "Metadata/Items/Rings/FourRingBreach",
+        "Metadata/Items/Rings/FourRingBreach2"
+      ],
+      "mods": {
+        "prefix": {
+          "IncreasedLife": {
+            "IncreasedLife1": 1,
+            "IncreasedLife2": 6,
+            "IncreasedLife3": 16,
+            "IncreasedLife4": 24,
+            "IncreasedLife5": 33,
+            "IncreasedLife6": 38,
+            "IncreasedLife7": 46,
+            "IncreasedLife8": 54
+          }
+        }
+      }
+    }
   }
 }

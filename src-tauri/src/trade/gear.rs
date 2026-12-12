@@ -844,6 +844,7 @@ mod tests {
                     source: "explicit".into(),
                 })
                 .collect(),
+            affixes: Vec::new(),
             props: Default::default(),
         }
     }

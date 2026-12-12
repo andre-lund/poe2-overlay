@@ -9,6 +9,7 @@
 
 use std::sync::LazyLock;
 
+use item_engine::{Affix, Side, Source};
 use regex::Regex;
 
 use super::{ItemProps, ItemStat, ParsedItem};
@@ -20,6 +21,12 @@ static RANGE_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(\d+)-(\d+)").u
 /// The waystone base-type line, which is where current copies carry the tier.
 static WAYSTONE_TIER_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^Waystone \(Tier (\d+)\)$").unwrap());
+/// An advanced copy's affix header: `{ [Source] Prefix|Suffix Modifier "Name" (Tier: N) — tags }`.
+/// Name and tier are optional so a header without them (an unrevealed mod, say) still
+/// counts as an affix.
+static AFFIX_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"^\{ (?:(\S+) )?(Prefix|Suffix) Modifier(?: "([^"]*)")?(?: \(Tier: (\d+)\))?"#).unwrap()
+});
 
 /// Item classes priced in bulk via poe.ninja rather than the trade2 auction.
 const BULK_CLASSES: &[&str] = &[
@@ -89,6 +96,7 @@ pub fn parse_item(text: &str) -> Option<ParsedItem> {
         gem_level: None,
         stack_size: None,
         stats: Vec::new(),
+        affixes: Vec::new(),
         props: ItemProps::default(),
     };
 
@@ -256,6 +264,7 @@ fn collect_stats(lines: &[&str], item: &mut ParsedItem) {
             if let Some(c) = TIER_RE.captures(&tag) {
                 current_tier = c[1].parse().ok();
             }
+            item.affixes.extend(affix_header(line));
             continue;
         }
         // Skip remaining metadata-style `key: value` lines unless they are one of the
@@ -270,6 +279,25 @@ fn collect_stats(lines: &[&str], item: &mut ParsedItem) {
         });
         current_tier = None;
     }
+}
+
+/// The affix a prefix or suffix header describes (plan 0005 T3); `None` for implicit,
+/// rune, unique and other headers.
+fn affix_header(line: &str) -> Option<Affix> {
+    let c = AFFIX_RE.captures(line)?;
+    let source = match c.get(1).map(|m| m.as_str()) {
+        None => Source::Regular,
+        Some("Crafted") => Source::Crafted,
+        Some("Desecrated") => Source::Desecrated,
+        Some("Fractured") => Source::Fractured,
+        Some(other) => Source::Other(other.to_string()),
+    };
+    Some(Affix {
+        side: if &c[2] == "Prefix" { Side::Prefix } else { Side::Suffix },
+        source,
+        name: c.get(3).map(|m| m.as_str().to_string()),
+        tier: c.get(4).and_then(|m| m.as_str().parse().ok()),
+    })
 }
 
 #[cfg(test)]
@@ -409,6 +437,47 @@ mod tests {
         assert!(i.props.unidentified && i.props.mirrored && i.props.sanctified);
         assert!(!i.props.corrupted);
         assert!(!i.stats.iter().any(|s| FLAG_LINES.contains(&s.text.as_str())));
+    }
+
+    #[test]
+    fn affix_headers_keep_side_source_name_and_tier() {
+        let i = parse_item(include_str!("fixtures/bow_torment_thirst.txt")).unwrap();
+        let got: Vec<(Side, Source, Option<&str>, Option<u32>)> = i
+            .affixes
+            .iter()
+            .map(|a| (a.side, a.source.clone(), a.name.as_deref(), a.tier))
+            .collect();
+        assert_eq!(
+            got,
+            [
+                (Side::Prefix, Source::Regular, Some("Crackling"), Some(7)),
+                (Side::Prefix, Source::Desecrated, Some("Mercenary's"), Some(5)),
+                (Side::Prefix, Source::Regular, Some("Wicked"), Some(6)),
+                (Side::Suffix, Source::Regular, Some("of the Sharpshooter"), Some(3)),
+                (Side::Suffix, Source::Regular, Some("of the Remora"), Some(3)),
+                (Side::Suffix, Source::Crafted, Some("of Ease"), Some(4)),
+            ]
+        );
+    }
+
+    #[test]
+    fn affix_header_without_name_or_tier_and_with_an_unknown_word() {
+        // No real copy of either on hand (plan 0005 T3 clarification): synthetic.
+        let unrevealed = affix_header("{ Desecrated Suffix Modifier }").unwrap();
+        assert_eq!(
+            (unrevealed.side, unrevealed.source, unrevealed.name, unrevealed.tier),
+            (Side::Suffix, Source::Desecrated, None, None)
+        );
+        let other = affix_header("{ Reforged Prefix Modifier \"Hale\" (Tier: 2) }").unwrap();
+        assert_eq!(other.source, Source::Other("Reforged".into()));
+        assert_eq!(affix_header("{ Implicit Modifier }"), None);
+        assert_eq!(affix_header("{ Unique Modifier — Life }"), None);
+    }
+
+    #[test]
+    fn plain_copy_has_no_affixes() {
+        let i = parse_item(include_str!("fixtures/bow_victory_bane.txt")).unwrap();
+        assert!(i.affixes.is_empty());
     }
 
     #[test]

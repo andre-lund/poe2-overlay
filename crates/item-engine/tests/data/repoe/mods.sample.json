@@ -4899,5 +4899,2926 @@
     "text": "(27-42)% increased [Armour], [Evasion] and [EnergyShield|Energy Shield]",
     "type": "EssenceDisplayDefences",
     "grants_skill_gems": []
+  },
+  "LocalIncreasedSpiritPercent1": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "LocalIncreasedSpiritPercent"
+    ],
+    "implicit_tags": [],
+    "name": "Lord's",
+    "required_level": 1,
+    "spawn_weights": [
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "local_spirit_+%",
+        "max": 26,
+        "min": 20
+      }
+    ],
+    "text": "(20-26)% increased [Spirit|Spirit]",
+    "type": "LocalIncreasedSpiritPercent",
+    "grants_skill_gems": []
+  },
+  "LocalIncreasedSpiritPercent2": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "LocalIncreasedSpiritPercent"
+    ],
+    "implicit_tags": [],
+    "name": "Baron's",
+    "required_level": 8,
+    "spawn_weights": [
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "local_spirit_+%",
+        "max": 32,
+        "min": 27
+      }
+    ],
+    "text": "(27-32)% increased [Spirit|Spirit]",
+    "type": "LocalIncreasedSpiritPercent",
+    "grants_skill_gems": []
+  },
+  "LocalIncreasedSpiritPercent3": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "LocalIncreasedSpiritPercent"
+    ],
+    "implicit_tags": [],
+    "name": "Viscount's",
+    "required_level": 16,
+    "spawn_weights": [
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "local_spirit_+%",
+        "max": 38,
+        "min": 33
+      }
+    ],
+    "text": "(33-38)% increased [Spirit|Spirit]",
+    "type": "LocalIncreasedSpiritPercent",
+    "grants_skill_gems": []
+  },
+  "LocalIncreasedSpiritPercent4": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "LocalIncreasedSpiritPercent"
+    ],
+    "implicit_tags": [],
+    "name": "Marquess'",
+    "required_level": 33,
+    "spawn_weights": [
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "local_spirit_+%",
+        "max": 44,
+        "min": 39
+      }
+    ],
+    "text": "(39-44)% increased [Spirit|Spirit]",
+    "type": "LocalIncreasedSpiritPercent",
+    "grants_skill_gems": []
+  },
+  "LocalIncreasedSpiritPercent5": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "LocalIncreasedSpiritPercent"
+    ],
+    "implicit_tags": [],
+    "name": "Count's",
+    "required_level": 46,
+    "spawn_weights": [
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "local_spirit_+%",
+        "max": 50,
+        "min": 45
+      }
+    ],
+    "text": "(45-50)% increased [Spirit|Spirit]",
+    "type": "LocalIncreasedSpiritPercent",
+    "grants_skill_gems": []
+  },
+  "LocalIncreasedSpiritPercent6": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "LocalIncreasedSpiritPercent"
+    ],
+    "implicit_tags": [],
+    "name": "Duke's",
+    "required_level": 60,
+    "spawn_weights": [
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "local_spirit_+%",
+        "max": 55,
+        "min": 51
+      }
+    ],
+    "text": "(51-55)% increased [Spirit|Spirit]",
+    "type": "LocalIncreasedSpiritPercent",
+    "grants_skill_gems": []
+  },
+  "LocalIncreasedSpiritPercent7": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "LocalIncreasedSpiritPercent"
+    ],
+    "implicit_tags": [],
+    "name": "Prince's",
+    "required_level": 75,
+    "spawn_weights": [
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "local_spirit_+%",
+        "max": 60,
+        "min": 56
+      }
+    ],
+    "text": "(56-60)% increased [Spirit|Spirit]",
+    "type": "LocalIncreasedSpiritPercent",
+    "grants_skill_gems": []
+  },
+  "LocalIncreasedSpiritPercent8": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "LocalIncreasedSpiritPercent"
+    ],
+    "implicit_tags": [],
+    "name": "King's",
+    "required_level": 82,
+    "spawn_weights": [
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "local_spirit_+%",
+        "max": 65,
+        "min": 61
+      }
+    ],
+    "text": "(61-65)% increased [Spirit|Spirit]",
+    "type": "LocalIncreasedSpiritPercent",
+    "grants_skill_gems": []
+  },
+  "NearbyAlliesAddedLightningDamage1": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "LightningDamage"
+    ],
+    "implicit_tags": [
+      "elemental_damage",
+      "damage",
+      "elemental",
+      "lightning",
+      "attack"
+    ],
+    "name": "Humming",
+    "required_level": 1,
+    "spawn_weights": [
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "allies_in_presence_attack_minimum_added_lightning_damage",
+        "max": 1,
+        "min": 1
+      },
+      {
+        "id": "allies_in_presence_attack_maximum_added_lightning_damage",
+        "max": 7,
+        "min": 5
+      }
+    ],
+    "text": "[Allies|Allies] in your [Presence|Presence] deal 1 to (5-7) added [Attack|Attack] [Lightning|Lightning] Damage",
+    "type": "AlliesInPresenceAddedLightningDamage",
+    "grants_skill_gems": []
+  },
+  "NearbyAlliesAddedLightningDamage2": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "LightningDamage"
+    ],
+    "implicit_tags": [
+      "elemental_damage",
+      "damage",
+      "elemental",
+      "lightning",
+      "attack"
+    ],
+    "name": "Buzzing",
+    "required_level": 8,
+    "spawn_weights": [
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "allies_in_presence_attack_minimum_added_lightning_damage",
+        "max": 1,
+        "min": 1
+      },
+      {
+        "id": "allies_in_presence_attack_maximum_added_lightning_damage",
+        "max": 15,
+        "min": 10
+      }
+    ],
+    "text": "[Allies|Allies] in your [Presence|Presence] deal 1 to (10-15) added [Attack|Attack] [Lightning|Lightning] Damage",
+    "type": "AlliesInPresenceAddedLightningDamage",
+    "grants_skill_gems": []
+  },
+  "NearbyAlliesAddedLightningDamage3": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "LightningDamage"
+    ],
+    "implicit_tags": [
+      "elemental_damage",
+      "damage",
+      "elemental",
+      "lightning",
+      "attack"
+    ],
+    "name": "Snapping",
+    "required_level": 16,
+    "spawn_weights": [
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "allies_in_presence_attack_minimum_added_lightning_damage",
+        "max": 1,
+        "min": 1
+      },
+      {
+        "id": "allies_in_presence_attack_maximum_added_lightning_damage",
+        "max": 22,
+        "min": 16
+      }
+    ],
+    "text": "[Allies|Allies] in your [Presence|Presence] deal 1 to (16-22) added [Attack|Attack] [Lightning|Lightning] Damage",
+    "type": "AlliesInPresenceAddedLightningDamage",
+    "grants_skill_gems": []
+  },
+  "NearbyAlliesAddedLightningDamage4": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "LightningDamage"
+    ],
+    "implicit_tags": [
+      "elemental_damage",
+      "damage",
+      "elemental",
+      "lightning",
+      "attack"
+    ],
+    "name": "Crackling",
+    "required_level": 33,
+    "spawn_weights": [
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "allies_in_presence_attack_minimum_added_lightning_damage",
+        "max": 1,
+        "min": 1
+      },
+      {
+        "id": "allies_in_presence_attack_maximum_added_lightning_damage",
+        "max": 27,
+        "min": 23
+      }
+    ],
+    "text": "[Allies|Allies] in your [Presence|Presence] deal 1 to (23-27) added [Attack|Attack] [Lightning|Lightning] Damage",
+    "type": "AlliesInPresenceAddedLightningDamage",
+    "grants_skill_gems": []
+  },
+  "NearbyAlliesAddedLightningDamage5": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "LightningDamage"
+    ],
+    "implicit_tags": [
+      "elemental_damage",
+      "damage",
+      "elemental",
+      "lightning",
+      "attack"
+    ],
+    "name": "Sparking",
+    "required_level": 46,
+    "spawn_weights": [
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "allies_in_presence_attack_minimum_added_lightning_damage",
+        "max": 1,
+        "min": 1
+      },
+      {
+        "id": "allies_in_presence_attack_maximum_added_lightning_damage",
+        "max": 32,
+        "min": 28
+      }
+    ],
+    "text": "[Allies|Allies] in your [Presence|Presence] deal 1 to (28-32) added [Attack|Attack] [Lightning|Lightning] Damage",
+    "type": "AlliesInPresenceAddedLightningDamage",
+    "grants_skill_gems": []
+  },
+  "NearbyAlliesAddedLightningDamage6": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "LightningDamage"
+    ],
+    "implicit_tags": [
+      "elemental_damage",
+      "damage",
+      "elemental",
+      "lightning",
+      "attack"
+    ],
+    "name": "Arcing",
+    "required_level": 54,
+    "spawn_weights": [
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "allies_in_presence_attack_minimum_added_lightning_damage",
+        "max": 2,
+        "min": 1
+      },
+      {
+        "id": "allies_in_presence_attack_maximum_added_lightning_damage",
+        "max": 40,
+        "min": 33
+      }
+    ],
+    "text": "[Allies|Allies] in your [Presence|Presence] deal (1-2) to (33-40) added [Attack|Attack] [Lightning|Lightning] Damage",
+    "type": "AlliesInPresenceAddedLightningDamage",
+    "grants_skill_gems": []
+  },
+  "NearbyAlliesAddedLightningDamage7": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "LightningDamage"
+    ],
+    "implicit_tags": [
+      "elemental_damage",
+      "damage",
+      "elemental",
+      "lightning",
+      "attack"
+    ],
+    "name": "Shocking",
+    "required_level": 60,
+    "spawn_weights": [
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "allies_in_presence_attack_minimum_added_lightning_damage",
+        "max": 2,
+        "min": 1
+      },
+      {
+        "id": "allies_in_presence_attack_maximum_added_lightning_damage",
+        "max": 47,
+        "min": 41
+      }
+    ],
+    "text": "[Allies|Allies] in your [Presence|Presence] deal (1-2) to (41-47) added [Attack|Attack] [Lightning|Lightning] Damage",
+    "type": "AlliesInPresenceAddedLightningDamage",
+    "grants_skill_gems": []
+  },
+  "NearbyAlliesAddedLightningDamage8": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "LightningDamage"
+    ],
+    "implicit_tags": [
+      "elemental_damage",
+      "damage",
+      "elemental",
+      "lightning",
+      "attack"
+    ],
+    "name": "Discharging",
+    "required_level": 65,
+    "spawn_weights": [
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "allies_in_presence_attack_minimum_added_lightning_damage",
+        "max": 3,
+        "min": 1
+      },
+      {
+        "id": "allies_in_presence_attack_maximum_added_lightning_damage",
+        "max": 59,
+        "min": 48
+      }
+    ],
+    "text": "[Allies|Allies] in your [Presence|Presence] deal (1-3) to (48-59) added [Attack|Attack] [Lightning|Lightning] Damage",
+    "type": "AlliesInPresenceAddedLightningDamage",
+    "grants_skill_gems": []
+  },
+  "NearbyAlliesAddedLightningDamage9": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "LightningDamage"
+    ],
+    "implicit_tags": [
+      "elemental_damage",
+      "damage",
+      "elemental",
+      "lightning",
+      "attack"
+    ],
+    "name": "Electrocuting",
+    "required_level": 75,
+    "spawn_weights": [
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "allies_in_presence_attack_minimum_added_lightning_damage",
+        "max": 4,
+        "min": 1
+      },
+      {
+        "id": "allies_in_presence_attack_maximum_added_lightning_damage",
+        "max": 71,
+        "min": 60
+      }
+    ],
+    "text": "[Allies|Allies] in your [Presence|Presence] deal (1-4) to (60-71) added [Attack|Attack] [Lightning|Lightning] Damage",
+    "type": "AlliesInPresenceAddedLightningDamage",
+    "grants_skill_gems": []
+  },
+  "IncreasedMana1": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "IncreasedMana"
+    ],
+    "implicit_tags": [
+      "resource",
+      "mana"
+    ],
+    "name": "Beryl",
+    "required_level": 1,
+    "spawn_weights": [
+      {
+        "tag": "ring",
+        "weight": 1
+      },
+      {
+        "tag": "amulet",
+        "weight": 1
+      },
+      {
+        "tag": "belt",
+        "weight": 1
+      },
+      {
+        "tag": "helmet",
+        "weight": 1
+      },
+      {
+        "tag": "gloves",
+        "weight": 1
+      },
+      {
+        "tag": "boots",
+        "weight": 1
+      },
+      {
+        "tag": "focus",
+        "weight": 1
+      },
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "wand",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "base_maximum_mana",
+        "max": 14,
+        "min": 10
+      }
+    ],
+    "text": "+(10-14) to maximum Mana",
+    "type": "IncreasedMana",
+    "grants_skill_gems": []
+  },
+  "IncreasedMana2": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "IncreasedMana"
+    ],
+    "implicit_tags": [
+      "resource",
+      "mana"
+    ],
+    "name": "Cobalt",
+    "required_level": 6,
+    "spawn_weights": [
+      {
+        "tag": "ring",
+        "weight": 1
+      },
+      {
+        "tag": "amulet",
+        "weight": 1
+      },
+      {
+        "tag": "belt",
+        "weight": 1
+      },
+      {
+        "tag": "helmet",
+        "weight": 1
+      },
+      {
+        "tag": "gloves",
+        "weight": 1
+      },
+      {
+        "tag": "boots",
+        "weight": 1
+      },
+      {
+        "tag": "focus",
+        "weight": 1
+      },
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "wand",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "base_maximum_mana",
+        "max": 24,
+        "min": 15
+      }
+    ],
+    "text": "+(15-24) to maximum Mana",
+    "type": "IncreasedMana",
+    "grants_skill_gems": []
+  },
+  "IncreasedMana3": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "IncreasedMana"
+    ],
+    "implicit_tags": [
+      "resource",
+      "mana"
+    ],
+    "name": "Azure",
+    "required_level": 16,
+    "spawn_weights": [
+      {
+        "tag": "ring",
+        "weight": 1
+      },
+      {
+        "tag": "amulet",
+        "weight": 1
+      },
+      {
+        "tag": "belt",
+        "weight": 1
+      },
+      {
+        "tag": "helmet",
+        "weight": 1
+      },
+      {
+        "tag": "gloves",
+        "weight": 1
+      },
+      {
+        "tag": "boots",
+        "weight": 1
+      },
+      {
+        "tag": "focus",
+        "weight": 1
+      },
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "wand",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "base_maximum_mana",
+        "max": 34,
+        "min": 25
+      }
+    ],
+    "text": "+(25-34) to maximum Mana",
+    "type": "IncreasedMana",
+    "grants_skill_gems": []
+  },
+  "IncreasedMana4": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "IncreasedMana"
+    ],
+    "implicit_tags": [
+      "resource",
+      "mana"
+    ],
+    "name": "Teal",
+    "required_level": 25,
+    "spawn_weights": [
+      {
+        "tag": "ring",
+        "weight": 1
+      },
+      {
+        "tag": "amulet",
+        "weight": 1
+      },
+      {
+        "tag": "belt",
+        "weight": 1
+      },
+      {
+        "tag": "helmet",
+        "weight": 1
+      },
+      {
+        "tag": "gloves",
+        "weight": 1
+      },
+      {
+        "tag": "boots",
+        "weight": 1
+      },
+      {
+        "tag": "focus",
+        "weight": 1
+      },
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "wand",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "base_maximum_mana",
+        "max": 54,
+        "min": 35
+      }
+    ],
+    "text": "+(35-54) to maximum Mana",
+    "type": "IncreasedMana",
+    "grants_skill_gems": []
+  },
+  "IncreasedMana5": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "IncreasedMana"
+    ],
+    "implicit_tags": [
+      "resource",
+      "mana"
+    ],
+    "name": "Cerulean",
+    "required_level": 33,
+    "spawn_weights": [
+      {
+        "tag": "ring",
+        "weight": 1
+      },
+      {
+        "tag": "amulet",
+        "weight": 1
+      },
+      {
+        "tag": "belt",
+        "weight": 1
+      },
+      {
+        "tag": "helmet",
+        "weight": 1
+      },
+      {
+        "tag": "gloves",
+        "weight": 1
+      },
+      {
+        "tag": "boots",
+        "weight": 1
+      },
+      {
+        "tag": "focus",
+        "weight": 1
+      },
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "wand",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "base_maximum_mana",
+        "max": 64,
+        "min": 55
+      }
+    ],
+    "text": "+(55-64) to maximum Mana",
+    "type": "IncreasedMana",
+    "grants_skill_gems": []
+  },
+  "IncreasedMana6": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "IncreasedMana"
+    ],
+    "implicit_tags": [
+      "resource",
+      "mana"
+    ],
+    "name": "Aqua",
+    "required_level": 38,
+    "spawn_weights": [
+      {
+        "tag": "ring",
+        "weight": 1
+      },
+      {
+        "tag": "amulet",
+        "weight": 1
+      },
+      {
+        "tag": "belt",
+        "weight": 1
+      },
+      {
+        "tag": "helmet",
+        "weight": 1
+      },
+      {
+        "tag": "gloves",
+        "weight": 1
+      },
+      {
+        "tag": "boots",
+        "weight": 1
+      },
+      {
+        "tag": "focus",
+        "weight": 1
+      },
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "wand",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "base_maximum_mana",
+        "max": 79,
+        "min": 65
+      }
+    ],
+    "text": "+(65-79) to maximum Mana",
+    "type": "IncreasedMana",
+    "grants_skill_gems": []
+  },
+  "IncreasedMana7": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "IncreasedMana"
+    ],
+    "implicit_tags": [
+      "resource",
+      "mana"
+    ],
+    "name": "Opalescent",
+    "required_level": 46,
+    "spawn_weights": [
+      {
+        "tag": "ring",
+        "weight": 1
+      },
+      {
+        "tag": "amulet",
+        "weight": 1
+      },
+      {
+        "tag": "belt",
+        "weight": 1
+      },
+      {
+        "tag": "helmet",
+        "weight": 1
+      },
+      {
+        "tag": "gloves",
+        "weight": 1
+      },
+      {
+        "tag": "boots",
+        "weight": 1
+      },
+      {
+        "tag": "focus",
+        "weight": 1
+      },
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "wand",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "base_maximum_mana",
+        "max": 89,
+        "min": 80
+      }
+    ],
+    "text": "+(80-89) to maximum Mana",
+    "type": "IncreasedMana",
+    "grants_skill_gems": []
+  },
+  "IncreasedMana8": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "IncreasedMana"
+    ],
+    "implicit_tags": [
+      "resource",
+      "mana"
+    ],
+    "name": "Gentian",
+    "required_level": 54,
+    "spawn_weights": [
+      {
+        "tag": "ring",
+        "weight": 1
+      },
+      {
+        "tag": "amulet",
+        "weight": 1
+      },
+      {
+        "tag": "belt",
+        "weight": 1
+      },
+      {
+        "tag": "helmet",
+        "weight": 1
+      },
+      {
+        "tag": "gloves",
+        "weight": 1
+      },
+      {
+        "tag": "boots",
+        "weight": 1
+      },
+      {
+        "tag": "focus",
+        "weight": 1
+      },
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "wand",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "base_maximum_mana",
+        "max": 104,
+        "min": 90
+      }
+    ],
+    "text": "+(90-104) to maximum Mana",
+    "type": "IncreasedMana",
+    "grants_skill_gems": []
+  },
+  "IncreasedMana9": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "IncreasedMana"
+    ],
+    "implicit_tags": [
+      "resource",
+      "mana"
+    ],
+    "name": "Chalybeous",
+    "required_level": 60,
+    "spawn_weights": [
+      {
+        "tag": "ring",
+        "weight": 1
+      },
+      {
+        "tag": "amulet",
+        "weight": 1
+      },
+      {
+        "tag": "belt",
+        "weight": 1
+      },
+      {
+        "tag": "helmet",
+        "weight": 1
+      },
+      {
+        "tag": "gloves",
+        "weight": 1
+      },
+      {
+        "tag": "boots",
+        "weight": 1
+      },
+      {
+        "tag": "focus",
+        "weight": 1
+      },
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "wand",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "base_maximum_mana",
+        "max": 124,
+        "min": 105
+      }
+    ],
+    "text": "+(105-124) to maximum Mana",
+    "type": "IncreasedMana",
+    "grants_skill_gems": []
+  },
+  "IncreasedMana10": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "IncreasedMana"
+    ],
+    "implicit_tags": [
+      "resource",
+      "mana"
+    ],
+    "name": "Mazarine",
+    "required_level": 65,
+    "spawn_weights": [
+      {
+        "tag": "ring",
+        "weight": 1
+      },
+      {
+        "tag": "amulet",
+        "weight": 1
+      },
+      {
+        "tag": "helmet",
+        "weight": 1
+      },
+      {
+        "tag": "focus",
+        "weight": 1
+      },
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "wand",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "base_maximum_mana",
+        "max": 149,
+        "min": 125
+      }
+    ],
+    "text": "+(125-149) to maximum Mana",
+    "type": "IncreasedMana",
+    "grants_skill_gems": []
+  },
+  "IncreasedMana11": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "prefix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "IncreasedMana"
+    ],
+    "implicit_tags": [
+      "resource",
+      "mana"
+    ],
+    "name": "Blue",
+    "required_level": 70,
+    "spawn_weights": [
+      {
+        "tag": "ring",
+        "weight": 1
+      },
+      {
+        "tag": "amulet",
+        "weight": 1
+      },
+      {
+        "tag": "focus",
+        "weight": 1
+      },
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "wand",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "base_maximum_mana",
+        "max": 164,
+        "min": 150
+      }
+    ],
+    "text": "+(150-164) to maximum Mana",
+    "type": "IncreasedMana",
+    "grants_skill_gems": []
+  },
+  "ManaRegeneration1": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "suffix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "ManaRegeneration"
+    ],
+    "implicit_tags": [
+      "resource",
+      "mana"
+    ],
+    "name": "of Excitement",
+    "required_level": 1,
+    "spawn_weights": [
+      {
+        "tag": "ring",
+        "weight": 1
+      },
+      {
+        "tag": "amulet",
+        "weight": 1
+      },
+      {
+        "tag": "focus",
+        "weight": 1
+      },
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "wand",
+        "weight": 1
+      },
+      {
+        "tag": "genesis_tree_caster",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "mana_regeneration_rate_+%",
+        "max": 19,
+        "min": 10
+      }
+    ],
+    "text": "(10-19)% increased Mana Regeneration Rate",
+    "type": "ManaRegeneration",
+    "grants_skill_gems": []
+  },
+  "ManaRegeneration2": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "suffix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "ManaRegeneration"
+    ],
+    "implicit_tags": [
+      "resource",
+      "mana"
+    ],
+    "name": "of Joy",
+    "required_level": 18,
+    "spawn_weights": [
+      {
+        "tag": "ring",
+        "weight": 1
+      },
+      {
+        "tag": "amulet",
+        "weight": 1
+      },
+      {
+        "tag": "focus",
+        "weight": 1
+      },
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "wand",
+        "weight": 1
+      },
+      {
+        "tag": "genesis_tree_caster",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "mana_regeneration_rate_+%",
+        "max": 29,
+        "min": 20
+      }
+    ],
+    "text": "(20-29)% increased Mana Regeneration Rate",
+    "type": "ManaRegeneration",
+    "grants_skill_gems": []
+  },
+  "ManaRegeneration3": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "suffix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "ManaRegeneration"
+    ],
+    "implicit_tags": [
+      "resource",
+      "mana"
+    ],
+    "name": "of Elation",
+    "required_level": 29,
+    "spawn_weights": [
+      {
+        "tag": "ring",
+        "weight": 1
+      },
+      {
+        "tag": "amulet",
+        "weight": 1
+      },
+      {
+        "tag": "focus",
+        "weight": 1
+      },
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "wand",
+        "weight": 1
+      },
+      {
+        "tag": "genesis_tree_caster",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "mana_regeneration_rate_+%",
+        "max": 39,
+        "min": 30
+      }
+    ],
+    "text": "(30-39)% increased Mana Regeneration Rate",
+    "type": "ManaRegeneration",
+    "grants_skill_gems": []
+  },
+  "ManaRegeneration4": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "suffix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "ManaRegeneration"
+    ],
+    "implicit_tags": [
+      "resource",
+      "mana"
+    ],
+    "name": "of Bliss",
+    "required_level": 42,
+    "spawn_weights": [
+      {
+        "tag": "ring",
+        "weight": 1
+      },
+      {
+        "tag": "amulet",
+        "weight": 1
+      },
+      {
+        "tag": "focus",
+        "weight": 1
+      },
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "wand",
+        "weight": 1
+      },
+      {
+        "tag": "genesis_tree_caster",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "mana_regeneration_rate_+%",
+        "max": 49,
+        "min": 40
+      }
+    ],
+    "text": "(40-49)% increased Mana Regeneration Rate",
+    "type": "ManaRegeneration",
+    "grants_skill_gems": []
+  },
+  "ManaRegeneration5": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "suffix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "ManaRegeneration"
+    ],
+    "implicit_tags": [
+      "resource",
+      "mana"
+    ],
+    "name": "of Euphoria",
+    "required_level": 55,
+    "spawn_weights": [
+      {
+        "tag": "ring",
+        "weight": 1
+      },
+      {
+        "tag": "amulet",
+        "weight": 1
+      },
+      {
+        "tag": "focus",
+        "weight": 1
+      },
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "wand",
+        "weight": 1
+      },
+      {
+        "tag": "genesis_tree_caster",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "mana_regeneration_rate_+%",
+        "max": 59,
+        "min": 50
+      }
+    ],
+    "text": "(50-59)% increased Mana Regeneration Rate",
+    "type": "ManaRegeneration",
+    "grants_skill_gems": []
+  },
+  "ManaRegeneration6": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "suffix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "ManaRegeneration"
+    ],
+    "implicit_tags": [
+      "resource",
+      "mana"
+    ],
+    "name": "of Nirvana",
+    "required_level": 79,
+    "spawn_weights": [
+      {
+        "tag": "ring",
+        "weight": 1
+      },
+      {
+        "tag": "amulet",
+        "weight": 1
+      },
+      {
+        "tag": "focus",
+        "weight": 1
+      },
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "wand",
+        "weight": 1
+      },
+      {
+        "tag": "genesis_tree_caster",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "mana_regeneration_rate_+%",
+        "max": 69,
+        "min": 60
+      }
+    ],
+    "text": "(60-69)% increased Mana Regeneration Rate",
+    "type": "ManaRegeneration",
+    "grants_skill_gems": []
+  },
+  "MinionLife1": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "suffix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "MinionLife"
+    ],
+    "implicit_tags": [
+      "resource",
+      "life",
+      "minion"
+    ],
+    "name": "of the Mentor",
+    "required_level": 2,
+    "spawn_weights": [
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "minion_maximum_life_+%",
+        "max": 25,
+        "min": 21
+      }
+    ],
+    "text": "[Minion|Minions] have (21-25)% increased maximum Life",
+    "type": "MinionLife",
+    "grants_skill_gems": []
+  },
+  "MinionLife2": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "suffix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "MinionLife"
+    ],
+    "implicit_tags": [
+      "resource",
+      "life",
+      "minion"
+    ],
+    "name": "of the Tutor",
+    "required_level": 16,
+    "spawn_weights": [
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "minion_maximum_life_+%",
+        "max": 30,
+        "min": 26
+      }
+    ],
+    "text": "[Minion|Minions] have (26-30)% increased maximum Life",
+    "type": "MinionLife",
+    "grants_skill_gems": []
+  },
+  "MinionLife3": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "suffix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "MinionLife"
+    ],
+    "implicit_tags": [
+      "resource",
+      "life",
+      "minion"
+    ],
+    "name": "of the Director",
+    "required_level": 32,
+    "spawn_weights": [
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "minion_maximum_life_+%",
+        "max": 35,
+        "min": 31
+      }
+    ],
+    "text": "[Minion|Minions] have (31-35)% increased maximum Life",
+    "type": "MinionLife",
+    "grants_skill_gems": []
+  },
+  "MinionLife4": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "suffix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "MinionLife"
+    ],
+    "implicit_tags": [
+      "resource",
+      "life",
+      "minion"
+    ],
+    "name": "of the Headmaster",
+    "required_level": 48,
+    "spawn_weights": [
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "minion_maximum_life_+%",
+        "max": 40,
+        "min": 36
+      }
+    ],
+    "text": "[Minion|Minions] have (36-40)% increased maximum Life",
+    "type": "MinionLife",
+    "grants_skill_gems": []
+  },
+  "MinionLife5": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "suffix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "MinionLife"
+    ],
+    "implicit_tags": [
+      "resource",
+      "life",
+      "minion"
+    ],
+    "name": "of the Administrator",
+    "required_level": 64,
+    "spawn_weights": [
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "minion_maximum_life_+%",
+        "max": 45,
+        "min": 41
+      }
+    ],
+    "text": "[Minion|Minions] have (41-45)% increased maximum Life",
+    "type": "MinionLife",
+    "grants_skill_gems": []
+  },
+  "MinionLife6": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "suffix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "MinionLife"
+    ],
+    "implicit_tags": [
+      "resource",
+      "life",
+      "minion"
+    ],
+    "name": "of the Rector",
+    "required_level": 80,
+    "spawn_weights": [
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "minion_maximum_life_+%",
+        "max": 50,
+        "min": 46
+      }
+    ],
+    "text": "[Minion|Minions] have (46-50)% increased maximum Life",
+    "type": "MinionLife",
+    "grants_skill_gems": []
+  },
+  "Intelligence1": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "suffix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "Intelligence"
+    ],
+    "implicit_tags": [
+      "attribute"
+    ],
+    "name": "of the Pupil",
+    "required_level": 1,
+    "spawn_weights": [
+      {
+        "tag": "ring",
+        "weight": 1
+      },
+      {
+        "tag": "amulet",
+        "weight": 1
+      },
+      {
+        "tag": "helmet",
+        "weight": 1
+      },
+      {
+        "tag": "int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "str_int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "dex_int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "str_dex_int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "dagger",
+        "weight": 1
+      },
+      {
+        "tag": "warstaff",
+        "weight": 1
+      },
+      {
+        "tag": "flail",
+        "weight": 1
+      },
+      {
+        "tag": "wand",
+        "weight": 1
+      },
+      {
+        "tag": "staff",
+        "weight": 1
+      },
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "trap",
+        "weight": 1
+      },
+      {
+        "tag": "talisman",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "additional_intelligence",
+        "max": 8,
+        "min": 5
+      }
+    ],
+    "text": "+(5-8) to [Intelligence|Intelligence]",
+    "type": "Intelligence",
+    "grants_skill_gems": []
+  },
+  "Intelligence2": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "suffix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "Intelligence"
+    ],
+    "implicit_tags": [
+      "attribute"
+    ],
+    "name": "of the Student",
+    "required_level": 11,
+    "spawn_weights": [
+      {
+        "tag": "ring",
+        "weight": 1
+      },
+      {
+        "tag": "amulet",
+        "weight": 1
+      },
+      {
+        "tag": "helmet",
+        "weight": 1
+      },
+      {
+        "tag": "int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "str_int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "dex_int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "str_dex_int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "dagger",
+        "weight": 1
+      },
+      {
+        "tag": "warstaff",
+        "weight": 1
+      },
+      {
+        "tag": "flail",
+        "weight": 1
+      },
+      {
+        "tag": "wand",
+        "weight": 1
+      },
+      {
+        "tag": "staff",
+        "weight": 1
+      },
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "trap",
+        "weight": 1
+      },
+      {
+        "tag": "talisman",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "additional_intelligence",
+        "max": 12,
+        "min": 9
+      }
+    ],
+    "text": "+(9-12) to [Intelligence|Intelligence]",
+    "type": "Intelligence",
+    "grants_skill_gems": []
+  },
+  "Intelligence3": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "suffix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "Intelligence"
+    ],
+    "implicit_tags": [
+      "attribute"
+    ],
+    "name": "of the Prodigy",
+    "required_level": 22,
+    "spawn_weights": [
+      {
+        "tag": "ring",
+        "weight": 1
+      },
+      {
+        "tag": "amulet",
+        "weight": 1
+      },
+      {
+        "tag": "helmet",
+        "weight": 1
+      },
+      {
+        "tag": "int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "str_int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "dex_int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "str_dex_int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "dagger",
+        "weight": 1
+      },
+      {
+        "tag": "warstaff",
+        "weight": 1
+      },
+      {
+        "tag": "flail",
+        "weight": 1
+      },
+      {
+        "tag": "wand",
+        "weight": 1
+      },
+      {
+        "tag": "staff",
+        "weight": 1
+      },
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "trap",
+        "weight": 1
+      },
+      {
+        "tag": "talisman",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "additional_intelligence",
+        "max": 16,
+        "min": 13
+      }
+    ],
+    "text": "+(13-16) to [Intelligence|Intelligence]",
+    "type": "Intelligence",
+    "grants_skill_gems": []
+  },
+  "Intelligence4": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "suffix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "Intelligence"
+    ],
+    "implicit_tags": [
+      "attribute"
+    ],
+    "name": "of the Augur",
+    "required_level": 33,
+    "spawn_weights": [
+      {
+        "tag": "ring",
+        "weight": 1
+      },
+      {
+        "tag": "amulet",
+        "weight": 1
+      },
+      {
+        "tag": "helmet",
+        "weight": 1
+      },
+      {
+        "tag": "int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "str_int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "dex_int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "str_dex_int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "dagger",
+        "weight": 1
+      },
+      {
+        "tag": "warstaff",
+        "weight": 1
+      },
+      {
+        "tag": "flail",
+        "weight": 1
+      },
+      {
+        "tag": "wand",
+        "weight": 1
+      },
+      {
+        "tag": "staff",
+        "weight": 1
+      },
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "trap",
+        "weight": 1
+      },
+      {
+        "tag": "talisman",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "additional_intelligence",
+        "max": 20,
+        "min": 17
+      }
+    ],
+    "text": "+(17-20) to [Intelligence|Intelligence]",
+    "type": "Intelligence",
+    "grants_skill_gems": []
+  },
+  "Intelligence5": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "suffix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "Intelligence"
+    ],
+    "implicit_tags": [
+      "attribute"
+    ],
+    "name": "of the Philosopher",
+    "required_level": 44,
+    "spawn_weights": [
+      {
+        "tag": "ring",
+        "weight": 1
+      },
+      {
+        "tag": "amulet",
+        "weight": 1
+      },
+      {
+        "tag": "helmet",
+        "weight": 1
+      },
+      {
+        "tag": "int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "str_int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "dex_int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "str_dex_int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "dagger",
+        "weight": 1
+      },
+      {
+        "tag": "warstaff",
+        "weight": 1
+      },
+      {
+        "tag": "flail",
+        "weight": 1
+      },
+      {
+        "tag": "wand",
+        "weight": 1
+      },
+      {
+        "tag": "staff",
+        "weight": 1
+      },
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "trap",
+        "weight": 1
+      },
+      {
+        "tag": "talisman",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "additional_intelligence",
+        "max": 24,
+        "min": 21
+      }
+    ],
+    "text": "+(21-24) to [Intelligence|Intelligence]",
+    "type": "Intelligence",
+    "grants_skill_gems": []
+  },
+  "Intelligence6": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "suffix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "Intelligence"
+    ],
+    "implicit_tags": [
+      "attribute"
+    ],
+    "name": "of the Sage",
+    "required_level": 55,
+    "spawn_weights": [
+      {
+        "tag": "ring",
+        "weight": 1
+      },
+      {
+        "tag": "amulet",
+        "weight": 1
+      },
+      {
+        "tag": "helmet",
+        "weight": 1
+      },
+      {
+        "tag": "int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "str_int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "dex_int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "str_dex_int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "dagger",
+        "weight": 1
+      },
+      {
+        "tag": "warstaff",
+        "weight": 1
+      },
+      {
+        "tag": "flail",
+        "weight": 1
+      },
+      {
+        "tag": "wand",
+        "weight": 1
+      },
+      {
+        "tag": "staff",
+        "weight": 1
+      },
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "trap",
+        "weight": 1
+      },
+      {
+        "tag": "talisman",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "additional_intelligence",
+        "max": 27,
+        "min": 25
+      }
+    ],
+    "text": "+(25-27) to [Intelligence|Intelligence]",
+    "type": "Intelligence",
+    "grants_skill_gems": []
+  },
+  "Intelligence7": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "suffix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "Intelligence"
+    ],
+    "implicit_tags": [
+      "attribute"
+    ],
+    "name": "of the Savant",
+    "required_level": 66,
+    "spawn_weights": [
+      {
+        "tag": "ring",
+        "weight": 1
+      },
+      {
+        "tag": "amulet",
+        "weight": 1
+      },
+      {
+        "tag": "helmet",
+        "weight": 1
+      },
+      {
+        "tag": "int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "str_int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "dex_int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "str_dex_int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "dagger",
+        "weight": 1
+      },
+      {
+        "tag": "warstaff",
+        "weight": 1
+      },
+      {
+        "tag": "flail",
+        "weight": 1
+      },
+      {
+        "tag": "wand",
+        "weight": 1
+      },
+      {
+        "tag": "staff",
+        "weight": 1
+      },
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "trap",
+        "weight": 1
+      },
+      {
+        "tag": "talisman",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "additional_intelligence",
+        "max": 30,
+        "min": 28
+      }
+    ],
+    "text": "+(28-30) to [Intelligence|Intelligence]",
+    "type": "Intelligence",
+    "grants_skill_gems": []
+  },
+  "Intelligence8": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "suffix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "Intelligence"
+    ],
+    "implicit_tags": [
+      "attribute"
+    ],
+    "name": "of the Virtuoso",
+    "required_level": 74,
+    "spawn_weights": [
+      {
+        "tag": "ring",
+        "weight": 1
+      },
+      {
+        "tag": "amulet",
+        "weight": 1
+      },
+      {
+        "tag": "helmet",
+        "weight": 1
+      },
+      {
+        "tag": "int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "str_int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "dex_int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "str_dex_int_armour",
+        "weight": 1
+      },
+      {
+        "tag": "dagger",
+        "weight": 1
+      },
+      {
+        "tag": "warstaff",
+        "weight": 1
+      },
+      {
+        "tag": "flail",
+        "weight": 1
+      },
+      {
+        "tag": "wand",
+        "weight": 1
+      },
+      {
+        "tag": "staff",
+        "weight": 1
+      },
+      {
+        "tag": "sceptre",
+        "weight": 1
+      },
+      {
+        "tag": "trap",
+        "weight": 1
+      },
+      {
+        "tag": "talisman",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "additional_intelligence",
+        "max": 33,
+        "min": 31
+      }
+    ],
+    "text": "+(31-33) to [Intelligence|Intelligence]",
+    "type": "Intelligence",
+    "grants_skill_gems": []
+  },
+  "MapMonsterStunAilmentThreshold3": {
+    "adds_tags": [],
+    "domain": "area",
+    "generation_type": "suffix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "MapMonstersStunAndAilmentThreshold"
+    ],
+    "implicit_tags": [
+      "map_monster_potency"
+    ],
+    "name": "of the Unwavering",
+    "required_level": 1,
+    "spawn_weights": [
+      {
+        "tag": "map_key_high",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "map_monsters_stun_threshold_+%",
+        "max": 69,
+        "min": 60
+      },
+      {
+        "id": "map_monsters_ailment_threshold_+%",
+        "max": 79,
+        "min": 70
+      },
+      {
+        "id": "map_map_item_drop_chance_+%_final_from_map",
+        "max": 10,
+        "min": 10
+      },
+      {
+        "id": "map_monster_potency_+%_final_from_map",
+        "max": 13,
+        "min": 13
+      }
+    ],
+    "text": "Monsters have (60-69)% increased Stun Threshold\nMonsters have (70-79)% increased Ailment Threshold\n10% more [Waystone|Waystones] found in Area\nMonsters have 13% more [MonsterEffectiveness|Effectiveness]",
+    "type": "MapMonsterStunAilmentThreshold",
+    "grants_skill_gems": []
+  },
+  "MapPlayerRecoveryRate3": {
+    "adds_tags": [],
+    "domain": "area",
+    "generation_type": "suffix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "MapPlayerReducedRegen"
+    ],
+    "implicit_tags": [
+      "map_item_rarity"
+    ],
+    "name": "of Smothering",
+    "required_level": 1,
+    "spawn_weights": [
+      {
+        "tag": "map_key_high",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "map_player_life_and_es_recovery_speed_+%_final",
+        "max": -36,
+        "min": -40
+      },
+      {
+        "id": "map_map_item_drop_chance_+%_final_from_map",
+        "max": 20,
+        "min": 20
+      },
+      {
+        "id": "map_item_drop_rarity_+%_final_from_map",
+        "max": 15,
+        "min": 15
+      }
+    ],
+    "text": "Players have (40-36)% less Recovery Rate of Life and [EnergyShield|Energy Shield]\n20% more [Waystone|Waystones] found in Area\n15% more [Rarity] of Items found in this Area",
+    "type": "MapPlayerRecoveryRate",
+    "grants_skill_gems": []
+  },
+  "MapMonsterElementalResistances3": {
+    "adds_tags": [],
+    "domain": "area",
+    "generation_type": "suffix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "MapMonstersAllResistances"
+    ],
+    "implicit_tags": [
+      "map_item_rarity"
+    ],
+    "name": "of the Prism",
+    "required_level": 1,
+    "spawn_weights": [
+      {
+        "tag": "map_key_high",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "map_monsters_additional_elemental_resistance",
+        "max": 34,
+        "min": 30
+      },
+      {
+        "id": "map_map_item_drop_chance_+%_final_from_map",
+        "max": 10,
+        "min": 10
+      },
+      {
+        "id": "map_item_drop_rarity_+%_final_from_map",
+        "max": 14,
+        "min": 14
+      }
+    ],
+    "text": "+(30-34)% Monster Elemental Resistances\n10% more [Waystone|Waystones] found in Area\n14% more [Rarity] of Items found in this Area",
+    "type": "MapMonsterElementalResistances",
+    "grants_skill_gems": []
+  },
+  "MapPlayerEnfeeble1": {
+    "adds_tags": [],
+    "domain": "area",
+    "generation_type": "suffix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "MapPlayerEnfeeblement"
+    ],
+    "implicit_tags": [
+      "map_monster_potency"
+    ],
+    "name": "of Enfeebling",
+    "required_level": 1,
+    "spawn_weights": [
+      {
+        "tag": "default",
+        "weight": 1
+      }
+    ],
+    "stats": [
+      {
+        "id": "map_enfeeble_curse_zones",
+        "max": 1,
+        "min": 1
+      },
+      {
+        "id": "map_map_item_drop_chance_+%_final_from_map",
+        "max": 20,
+        "min": 20
+      },
+      {
+        "id": "map_monster_potency_+%_final_from_map",
+        "max": 16,
+        "min": 16
+      }
+    ],
+    "text": "Players are periodically [Curse|Cursed] with [Enfeeble]\n20% more [Waystone|Waystones] found in Area\nMonsters have 16% more [MonsterEffectiveness|Effectiveness]",
+    "type": "MapPlayerEnfeeble",
+    "grants_skill_gems": []
+  },
+  "MapPlayerFlaskChargeGain3": {
+    "adds_tags": [],
+    "domain": "area",
+    "generation_type": "suffix",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "MapPlayersGainReducedFlaskCharges"
+    ],
+    "implicit_tags": [
+      "map_pack_size"
+    ],
+    "name": "of Drought",
+    "required_level": 1,
+    "spawn_weights": [
+      {
+        "tag": "map_key_high",
+        "weight": 1
+      },
+      {
+        "tag": "default",
+        "weight": 0
+      }
+    ],
+    "stats": [
+      {
+        "id": "map_player_charges_gained_+%",
+        "max": -30,
+        "min": -35
+      },
+      {
+        "id": "map_map_item_drop_chance_+%_final_from_map",
+        "max": 15,
+        "min": 15
+      },
+      {
+        "id": "map_pack_size_+%_final_from_map",
+        "max": 7,
+        "min": 7
+      }
+    ],
+    "text": "Players gain (35-30)% reduced [Flask] Charges\n15% more [Waystone|Waystones] found in Area\n7% more Pack size",
+    "type": "MapPlayerFlaskChargeGain",
+    "grants_skill_gems": []
+  },
+  "RingImplicitPrefixSuffixAllowed3": {
+    "adds_tags": [],
+    "domain": "item",
+    "generation_type": "unique",
+    "generation_weights": [],
+    "grants_effects": [],
+    "groups": [
+      "MaxPrefixMaxSuffix"
+    ],
+    "implicit_tags": [],
+    "name": "",
+    "required_level": 1,
+    "spawn_weights": [],
+    "stats": [
+      {
+        "id": "local_maximum_prefixes_allowed_+",
+        "max": 2,
+        "min": 2
+      },
+      {
+        "id": "local_maximum_suffixes_allowed_+",
+        "max": -2,
+        "min": -2
+      }
+    ],
+    "text": "[AllowedModCountChange|+2 Prefix Modifiers allowed]\n[AllowedModCountChange|-2 Suffix Modifiers allowed]",
+    "type": "PrefixSuffixAllowed",
+    "grants_skill_gems": []
   }
 }

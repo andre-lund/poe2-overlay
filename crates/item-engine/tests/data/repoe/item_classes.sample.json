@@ -8,5 +8,20 @@
     "category": "[Bow]",
     "category_id": "Bow",
     "name": "Bows"
+  },
+  "Sceptre": {
+    "category": "[Sceptre]",
+    "category_id": "Sceptre",
+    "name": "Sceptres"
+  },
+  "Map": {
+    "category": "Waystone",
+    "category_id": "Map",
+    "name": "Waystones"
+  },
+  "Ring": {
+    "category": "Ring",
+    "category_id": "Ring",
+    "name": "Rings"
   }
 }

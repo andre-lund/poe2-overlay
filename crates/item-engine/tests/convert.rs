@@ -26,9 +26,9 @@ fn table() -> ModTable {
 
 fn pool<'a>(t: &'a ModTable, class: &str, base: &str) -> &'a Pool {
     let class = &t.classes[class];
-    let pools = &class.bases[base];
-    assert_eq!(pools.len(), 1, "{base} maps to one pool");
-    &class.pools[pools[0]]
+    let variants = &class.bases[base];
+    assert_eq!(variants.len(), 1, "{base} is one variant");
+    &class.pools[variants[0].pool]
 }
 
 /// The affix name at `tier` in the family of `side` that holds `name` at that tier.
@@ -89,7 +89,7 @@ fn reproduces_the_bow_fixture_tiers() {
 #[test]
 fn keeps_only_prefix_and_suffix_pools_and_named_bases() {
     let t = table();
-    assert_eq!(t.classes.keys().collect::<Vec<_>>(), ["Bows", "Bucklers"]);
+    assert_eq!(t.classes.keys().collect::<Vec<_>>(), ["Bows", "Bucklers", "Rings", "Sceptres", "Waystones"]);
     // The sample's base list names many bucklers; base_items has only the fixture's.
     assert_eq!(t.classes["Bucklers"].bases.keys().collect::<Vec<_>>(), ["Bladeguard Buckler"]);
     // The corrupted family is not a prefix or suffix pool.
@@ -108,15 +108,33 @@ fn essences_keep_only_mods_and_classes_that_resolve() {
         names,
         ["Lesser Essence of Electricity", "Lesser Essence of Enhancement", "Lesser Essence of the Body"]
     );
-    // Body names twelve class keys; only Buckler is in the sample's item classes.
+    // Body names twelve class keys; only Buckler and Ring are in the sample's item classes.
     assert_eq!(
         t.essences["Lesser Essence of the Body"].iter().collect::<Vec<_>>(),
-        [(&"Bucklers".to_string(), &"IncreasedLife3".to_string())]
+        [
+            (&"Bucklers".to_string(), &"IncreasedLife3".to_string()),
+            (&"Rings".to_string(), &"IncreasedLife2".to_string())
+        ]
     );
     assert_eq!(t.essences["Lesser Essence of Electricity"]["Bows"], "LocalAddedLightningDamage2");
     // An essence-only display mod is kept, as neither prefix nor suffix.
     let display = &t.mods[&t.essences["Lesser Essence of Enhancement"]["Bucklers"]];
     assert_eq!((display.family.as_str(), display.side), ("EssenceDisplayDefences", None));
+}
+
+#[test]
+fn bases_carry_their_affix_limit_changes_and_merge_same_name_variants() {
+    let t = table();
+    // Penumbra Ring's implicit: "+2 Prefix Modifiers allowed", "-2 Suffix Modifiers allowed".
+    let ring = &t.classes["Rings"].bases["Penumbra Ring"];
+    assert_eq!(
+        ring.iter().map(|b| (b.prefix_limit_change, b.suffix_limit_change)).collect::<Vec<_>>(),
+        [(2, -2)]
+    );
+    // Shrine Sceptre is four base ids in four tag sets with one pool: one variant.
+    let sceptres = &t.classes["Sceptres"];
+    assert_eq!((sceptres.bases["Shrine Sceptre"].len(), sceptres.pools.len()), (1, 1));
+    assert_eq!(sceptres.bases["Shrine Sceptre"][0].prefix_limit_change, 0);
 }
 
 #[test]

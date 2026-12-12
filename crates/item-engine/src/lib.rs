@@ -6,10 +6,16 @@
 //! - [`convert`]: builds it from RePoE and Path of Building; the only code that knows
 //!   their formats.
 //! - [`store`]: downloads the sources and keeps the table in a cache folder.
+//! - [`item`]: the engine's input, what an advanced copy says about an item.
+//! - [`state`]: the item read against the table.
 
 pub mod convert;
 mod essence;
+pub mod item;
+pub mod state;
 pub mod store;
 pub mod table;
 
+pub use item::{Affix, Item, Rarity, Source};
+pub use state::{item_state, ItemState, StateError};
 pub use table::{ModTable, Side};
