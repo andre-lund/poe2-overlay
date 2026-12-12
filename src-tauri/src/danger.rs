@@ -114,6 +114,21 @@ const RULES: &[Rule] = &[
         why: "Reduces your damage and accuracy" },
     Rule { keywords: &["reduced flask charges"], severity: Caution, label: "Reduced flask charges",
         why: "Less flask sustain through the map" },
+    Rule { keywords: &["less maximum life"], severity: Dangerous, label: "Less maximum Life and Energy Shield",
+        why: "Your Life and Energy Shield pools shrink — every hit takes a larger share" },
+    Rule { keywords: &["less armour, evasion and energy shield"], severity: Dangerous, label: "Less defences",
+        why: "Your Armour, Evasion and Energy Shield are cut" },
+    Rule { keywords: &["less cooldown recovery"], severity: Caution, label: "Slower cooldowns",
+        why: "Your skills and defensive cooldowns come back slower" },
+    Rule { keywords: &["less movement and skill speed"], severity: Caution, label: "Slowed by using skills",
+        why: "Each skill you use slows your movement and skills for a while" },
+    // --- empowered rares and bosses ---
+    Rule { keywords: &["eat the souls"], severity: Dangerous, label: "Soul-eating rares",
+        why: "Rare monsters grow faster and stronger with every monster that dies near them" },
+    Rule { keywords: &["additional modifier"], severity: Caution, label: "Extra monster modifiers",
+        why: "Rares or bosses carry more modifiers — less predictable fights" },
+    Rule { keywords: &["additional rare modifier"], severity: Caution, label: "Extra monster modifiers",
+        why: "Rares or bosses carry more modifiers — less predictable fights" },
     // --- status effects / control ---
     Rule { keywords: &["poison on hit"], severity: Caution, label: "Poison on hit",
         why: "Stacking Chaos damage-over-time" },
@@ -294,6 +309,24 @@ mod tests {
         ] {
             assert!(labels.contains(&want), "missing {want}: {labels:?}");
         }
+        assert_eq!(r.level, DangerLevel::Dangerous);
+    }
+
+    #[test]
+    fn flags_player_penalties_and_empowered_rares() {
+        // 1.0 stat data lists these as "Players have #% more …"; a waystone rolls them
+        // negative, which the game shows as "less".
+        let r = analyze(&waystone(
+            "Players have 12% less maximum Life and Energy Shield\n\
+             Players have 20% less Armour, Evasion and Energy Shield\n\
+             Players have 30% less Cooldown Recovery Rate\n\
+             Players have 3% less Movement and Skill Speed for each time they've used a Skill Recently\n\
+             Natural Rare Monsters in Area Eat the Souls of slain Monsters in their Presence\n\
+             Rare Monsters have 1 additional Modifier\n\
+             Unique Monsters have 1 additional Rare Modifier\n\
+             Players have 20% more Cooldown Recovery Rate",
+        ));
+        assert_eq!((r.flags.len(), r.unflagged), (7, 1));
         assert_eq!(r.level, DangerLevel::Dangerous);
     }
 

@@ -29,8 +29,24 @@ struct Overview {
 
 #[derive(Deserialize, Default)]
 struct OverviewCore {
+    /// Units of each other reference currency per one primary unit.
     #[serde(default)]
     rates: HashMap<String, f64>,
+    /// The currency `primaryValue` is denominated in (`divine` before 1.0, `exalted`
+    /// on the 1.0 launch league); `rates` has no entry for it.
+    #[serde(default)]
+    primary: String,
+}
+
+impl OverviewCore {
+    /// Exalts per `primaryValue` unit: 1 when the primary is the exalt, else the
+    /// response's own converter, else `fallback` (the cached divine rate).
+    fn exalts_per_primary(&self, fallback: f64) -> f64 {
+        if self.primary == "exalted" {
+            return 1.0;
+        }
+        self.rates.get("exalted").copied().filter(|v| *v > 0.0).unwrap_or(fallback)
+    }
 }
 
 #[derive(Deserialize)]
@@ -56,11 +72,7 @@ impl Overview {
     /// to the cached divine exchange rate (the primary unit is divine today).
     fn exalts_per_primary(&self, rates: &HashMap<String, f64>) -> f64 {
         self.core
-            .rates
-            .get("exalted")
-            .copied()
-            .filter(|v| *v > 0.0)
-            .unwrap_or_else(|| rates.get("divine").copied().unwrap_or(SEED_DIVINE_EXALTS))
+            .exalts_per_primary(rates.get("divine").copied().unwrap_or(SEED_DIVINE_EXALTS))
     }
 }
 
@@ -488,13 +500,7 @@ pub async fn fetch_item_sheet(
     }
     let body: ItemOverview = resp.json().await.ok()?;
     let divine = rates.get("divine").copied().unwrap_or(SEED_DIVINE_EXALTS);
-    let per_primary = body
-        .core
-        .rates
-        .get("exalted")
-        .copied()
-        .filter(|v| *v > 0.0)
-        .unwrap_or(divine);
+    let per_primary = body.core.exalts_per_primary(divine);
 
     let mut entries: Vec<SheetEntry> = body
         .lines
@@ -657,6 +663,31 @@ mod tests {
             sheet.rates.as_deref(),
             Some("1 D = 945.7 E · 5.95 C · 1 C = 158.88 E")
         );
+    }
+
+    #[test]
+    fn exalt_primary_overview_is_not_converted_again() {
+        // The 1.0 launch league's shape (2026-12-11): primary is the exalt and `rates`
+        // carries no `exalted` entry.
+        let body: Overview = serde_json::from_str(
+            r#"{"core": {"rates": {"divine": 0.02676, "chaos": 0.4506}, "primary": "exalted"},
+                "lines": [
+                    {"id": "divine", "primaryValue": 37.36},
+                    {"id": "exalted", "primaryValue": 1},
+                    {"id": "chaos", "primaryValue": 2.22}
+                ],
+                "items": [
+                    {"id": "divine", "name": "Divine Orb"},
+                    {"id": "exalted", "name": "Exalted Orb"},
+                    {"id": "chaos", "name": "Chaos Orb"}
+                ]}"#,
+        )
+        .unwrap();
+        let rates = HashMap::from([("divine".to_string(), 37.36)]);
+        let sheet = exchange_sheet(&body, &rates).unwrap();
+        assert_eq!(display_of(&sheet.entries, "Divine Orb"), "37.36 E");
+        assert_eq!(display_of(&sheet.entries, "Exalted Orb"), "1/37 D");
+        assert_eq!(display_of(&sheet.entries, "Chaos Orb"), "2.22 E");
     }
 
     #[test]
