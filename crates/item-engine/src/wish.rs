@@ -212,6 +212,18 @@ pub fn search(table: &ModTable, slot: Slot, query: &str) -> Vec<FamilyHit> {
     found
 }
 
+/// A family's label, as [`FamilyHit::label`]: the text of its mod with the highest
+/// required level; the family name when none of its mods has text.
+pub fn family_label(table: &ModTable, family: &str) -> String {
+    table
+        .mods
+        .values()
+        .filter(|m| m.family == family && m.text.is_some())
+        .max_by_key(|m| m.required_level)
+        .and_then(|m| m.text.as_deref())
+        .map_or_else(|| family.to_string(), label)
+}
+
 /// RePoE stat text as a label: `[Key|Shown]` and `[Shown]` links as their shown words,
 /// roll ranges and numbers as `#`, lines joined with " / ".
 fn label(text: &str) -> String {

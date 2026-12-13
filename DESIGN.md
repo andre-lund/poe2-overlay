@@ -12,11 +12,18 @@ shapes), screenshot each tool at 528×640 and join them side by side)_
 ## Layout
 
 The **Rail** (plan 0004, design deck round 2): one 528×640 framed panel. A 58px tool
-rail on the left switches between four tools (Price, Sheet, Waystone, Regex) and holds
-Hide at the bottom. The active tool shows a header plate and a body that scrolls; a
+rail on the left switches between five tools (Price, Craft, Sheet, Waystone, Regex) and
+holds Hide at the bottom. The active tool shows a header plate and a body that scrolls; a
 status line at the bottom carries the league picker and the div and chaos rates on
-every tool. A price check opens Price, a waystone opens Waystone, `Ctrl+Alt+F` opens
-Sheet; each tool keeps its last content while another is shown.
+every tool. A price check opens Price, a waystone opens Waystone, `Ctrl+Alt+E` opens
+Craft, `Ctrl+Alt+F` opens Sheet; each tool keeps its last content while another is shown.
+
+**Craft** (plan 0005 T7) lays the Waystone pattern over the wish list: the plate carries the
+level (Craft, Maybe, Skip) at the verdict's size, the slot and profile, and on Skip the
+price line; the body lists the reasons with a level tag each, then the slot's wish list
+(two lines a mod: label, Must/Nice toggle, minimum tier and remove; then the tier on the
+item, the best it reaches and the worn tier), the add-a-mod search, the worn pieces, the
+moves by group, and the profile and mod data controls last.
 
 ## Theme
 
@@ -49,7 +56,8 @@ neutral plate. Danger level tints a waystone's plate the same way.
 
 Severity (waystone danger, always written out; colour only repeats it): safe
 `#8fe3a0`, caution `#e8c98a`, dangerous `#ff9d5c`, deadly `#ff7a7a`. Error text
-`#ff9a8a`.
+`#ff9a8a`. The Craft levels reuse three of them: Craft safe, Maybe caution, Skip
+dangerous.
 
 ## Typography
 

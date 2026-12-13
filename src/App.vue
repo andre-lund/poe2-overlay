@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The overlay UI, "Rail" layout (plan 0004, design deck round 2). One framed panel: a
-// tool rail on the left (Price, Sheet, Waystone, Regex), the active tool's header plate
+// tool rail on the left (Price, Craft, Sheet, Waystone, Regex), the active tool's header plate
 // and body, and a status line with the league picker and currency rates at the bottom.
 //
 // Pricing contract (ADR-0004):
@@ -8,6 +8,9 @@
 //   price-check-result  → PriceResult; verdict, price axis, folded filters, listings
 //   price-check-danger  → DangerReport; the Waystone tool (ADR-0005)
 //   show-runes / show-regex → open the Sheet / Regex tool
+// Craft contract (plan 0005 T7):
+//   craft-check-result  → CraftResult; the Craft tool: verdict, wish list, moves
+//   craft-check-price   → PriceResult for a Skip; shown under it, and in the Price tool
 // Requery stays an explicit "Search again" (auto-requery per keystroke would risk the
 // GGG IP limit); a league change requeries directly, being one deliberate action.
 import { computed, h, onMounted, onUnmounted, ref, type FunctionalComponent } from "vue";
@@ -115,7 +118,67 @@ interface PriceSheet {
   rates: string | null; // "1 D = N E · N C · 1 C = N E", Currency sheet only
   market: Market;
 }
-type Tool = "price" | "sheet" | "way" | "regex";
+type Tool = "price" | "craft" | "sheet" | "way" | "regex";
+
+// --- Craft tool (plan 0005 T7): mirrors CraftResult in src-tauri/src/craft.rs --------
+type CraftLevel = "craft" | "maybe" | "skip";
+interface CraftRow {
+  family: string;
+  label: string;
+  need: "must" | "nice";
+  minTier: number | null;
+  tiers: number; // tiers on this base; 0 when it never rolls here
+  onItem: number | null;
+  reach: number | null;
+  worn: (number | null)[];
+}
+interface CraftMove {
+  item: string;
+  verb: string; // "adds", "can add" or "can lock"
+  hits: { label: string; must: boolean }[];
+  atRisk: string[];
+  source: string;
+}
+interface CraftResult {
+  status: "empty" | "ok" | "noItem" | "notGear" | "needsAdvancedCopy" | "unknownItem" | "noModData";
+  message: string | null;
+  notice: string | null; // the outcome of the last edit, when it needs saying
+  item: string;
+  rarity: string;
+  slot: string | null;
+  slotName: string;
+  verdict: {
+    level: CraftLevel;
+    reasons: { level: CraftLevel; text: string }[];
+    notes: string[];
+    rows: CraftRow[];
+  } | null;
+  moves: {
+    groups: { group: "certain" | "narrowing" | "random"; moves: CraftMove[] }[];
+    noHelp: string[];
+    blocked: { item: string; why: string }[];
+  } | null;
+  dps: number | null;
+  worn: { name: string; dps: number | null }[];
+  wornMax: number;
+  isWorn: boolean;
+  profiles: string[];
+  profile: string;
+  listError: string | null; // the wish-list file can't be read: editing is off
+  gameVersion: string | null;
+}
+interface FamilyHit {
+  family: string;
+  label: string;
+  side: "prefix" | "suffix";
+  tiers: number;
+}
+const LEVEL_WORD: Record<CraftLevel, string> = { craft: "Craft", maybe: "Maybe", skip: "Skip" };
+const GROUP_TITLE: Record<string, string> = {
+  certain: "Certain: adds a missing mod at its minimum tier",
+  narrowing: "Narrowing: only the higher tiers can roll",
+  random: "Random",
+};
 
 // Base properties searched as a numeric range, edited with a bound like a stat row.
 // Mirrors `range_filter` in src-tauri/src/trade/gear.rs.
@@ -191,6 +254,14 @@ const selectedLeague = ref("");
 const leagueBusy = ref(false);
 const filtersOpen = ref(false); // the item lines, folded into one sentence by default
 const prevVerdict = ref(""); // the verdict before the last "Search again", struck through
+const craft = ref<CraftResult | null>(null);
+const craftPrice = ref<PriceResult | null>(null); // a Skip's price, from the craft check
+const craftBusy = ref(false); // a craft command in flight
+const craftQuery = ref("");
+const craftHits = ref<FamilyHit[]>([]);
+let searchGen = 0; // a newer keystroke's search wins
+const profileEdit = ref<"" | "new" | "rename">("");
+const profileName = ref("");
 // Monotonic tokens: a fresh price check bumps `reqGen` so a slow in-flight requery for
 // the previous item can't overwrite the new one; `sheetGen` does the same for sheet
 // loads (a hotkey reopen vs a category switch still in flight).
@@ -247,14 +318,13 @@ const nameParts = computed(() => splitName(itemName.value));
 const wayParts = computed(() => splitName(danger.value?.item ?? ""));
 
 // Verdict as display text, e.g. "40–45 E", or "900 E – 1.06 D" across units.
-const verdictText = computed(() => {
-  const v = result.value?.verdict;
-  if (!v) return "";
+function rangeText(v: Verdict): string {
   if (v.lowDisplay === v.highDisplay) return v.lowDisplay;
   const [a, ua] = v.lowDisplay.split(" ");
   const [b, ub] = v.highDisplay.split(" ");
   return ua === ub ? `${a}–${b} ${ua}` : `${v.lowDisplay} – ${v.highDisplay}`;
-});
+}
+const verdictText = computed(() => (result.value?.verdict ? rangeText(result.value.verdict) : ""));
 
 // The verdict's left-out listing is the cheapest priced one.
 const leftOutAge = computed(() => {
@@ -542,6 +612,97 @@ async function loadCheatsheet() {
   }
 }
 
+// --- Craft tool -----------------------------------------------------------------------
+const craftParts = computed(() => splitName(craft.value?.item ?? ""));
+const craftTint = computed(() => {
+  const r = craft.value?.rarity.toLowerCase() ?? "";
+  return ["magic", "rare", "unique"].includes(r) ? r : "";
+});
+const craftRows = computed(() => craft.value?.verdict?.rows ?? []);
+const craftLocked = computed(() => craftBusy.value || !!craft.value?.listError);
+// Weapons only: the item's DPS beside each worn piece's. Shown, never judged.
+const craftDps = computed(() => {
+  const c = craft.value;
+  if (!c?.dps) return "";
+  const worn = c.worn.filter((w) => w.dps).map((w) => Math.round(w.dps!));
+  return `DPS ${Math.round(c.dps)}` + (worn.length ? ` · worn ${worn.join(" / ")}` : "");
+});
+// Search hits not on the list yet; the first few, the list being short.
+const newHits = computed(() =>
+  craftHits.value.filter((h) => !craftRows.value.some((r) => r.family === h.family)).slice(0, 8),
+);
+
+// "on it T3 · reaches T1 · worn T2": the comparison the verdict was made on.
+function tierLine(row: CraftRow): string {
+  const on = row.onItem ? `on it T${row.onItem}` : "not on it";
+  const reach = row.reach ? `reaches T${row.reach}` : row.tiers ? "item level too low" : "never rolls here";
+  const worn = row.worn.length ? ` · worn ${row.worn.map((t) => (t ? `T${t}` : "none")).join(" / ")}` : "";
+  return `${on} · ${reach}${worn}`;
+}
+
+function tierOptions(row: CraftRow): number[] {
+  return Array.from({ length: Math.max(row.tiers, row.minTier ?? 0) }, (_, i) => i + 1);
+}
+
+async function craftCall(cmd: string, args: Record<string, unknown> = {}) {
+  if (craftBusy.value) return;
+  craftBusy.value = true;
+  try {
+    craft.value = await invoke<CraftResult>(cmd, args);
+  } catch (e) {
+    console.error(`${cmd} failed`, e);
+  } finally {
+    craftBusy.value = false;
+  }
+}
+
+// Every edit sends the slot's whole list; the backend saves it and judges the item again.
+function saveRows(rows: CraftRow[]) {
+  const entries = rows.map((r) => ({ family: r.family, need: r.need, minTier: r.minTier }));
+  return craftCall("craft_set_list", { entries });
+}
+function toggleNeed(row: CraftRow) {
+  saveRows(
+    craftRows.value.map((r) => (r === row ? { ...r, need: r.need === "must" ? ("nice" as const) : ("must" as const) } : r)),
+  );
+}
+function setMinTier(row: CraftRow, value: string) {
+  saveRows(craftRows.value.map((r) => (r === row ? { ...r, minTier: value ? Number(value) : null } : r)));
+}
+function removeRow(row: CraftRow) {
+  saveRows(craftRows.value.filter((r) => r !== row));
+}
+// A mod added by name is a must-have with no minimum tier until one is set (plan 0005 T4).
+function addFamily(h: FamilyHit) {
+  craftQuery.value = "";
+  craftHits.value = [];
+  const row: CraftRow = { ...h, need: "must", minTier: null, onItem: null, reach: null, worn: [] };
+  saveRows([...craftRows.value, row]);
+}
+async function searchFamilies() {
+  const query = craftQuery.value.trim();
+  const myGen = ++searchGen;
+  if (!query) {
+    craftHits.value = [];
+    return;
+  }
+  try {
+    const hits = await invoke<FamilyHit[]>("craft_search", { query });
+    if (myGen === searchGen) craftHits.value = hits;
+  } catch (e) {
+    console.error("craft search failed", e);
+  }
+}
+function startProfile(kind: "new" | "rename") {
+  profileEdit.value = kind;
+  profileName.value = kind === "rename" ? (craft.value?.profile ?? "") : "";
+}
+async function submitProfile() {
+  if (!profileEdit.value) return;
+  await craftCall("craft_profile", { action: profileEdit.value, name: profileName.value });
+  if (!craft.value?.notice) profileEdit.value = "";
+}
+
 // Every tool switch refreshes the status line: the instance stays warm for hours, so
 // the last check's rates would otherwise go stale on the tools with no payload of their
 // own. Cheap — the backend refetches only past its cache TTLs.
@@ -549,6 +710,7 @@ function selectTool(t: Tool) {
   tool.value = t;
   if (t === "sheet" && !priceSheet.value) loadSheet("");
   if (t === "regex" && !cheatsheet.value) loadCheatsheet();
+  if (t === "craft" && !craft.value) craftCall("craft_current");
   refreshMarket();
 }
 
@@ -647,6 +809,27 @@ onMounted(async () => {
     }),
   );
   unlisten.push(
+    await listen<CraftResult>("craft-check-result", (e) => {
+      craft.value = e.payload;
+      craftPrice.value = null;
+      craftQuery.value = "";
+      craftHits.value = [];
+      profileEdit.value = "";
+      tool.value = "craft";
+      refreshMarket();
+    }),
+  );
+  unlisten.push(
+    // A Skip's price: shown under the Skip, and the Price tool holds the full result.
+    await listen<PriceResult>("craft-check-price", (e) => {
+      reqGen.value++; // drop a requery still in flight for the previous item
+      craftPrice.value = e.payload;
+      filtersOpen.value = false;
+      prevVerdict.value = "";
+      applyResult(e.payload);
+    }),
+  );
+  unlisten.push(
     await listen("show-regex", async () => {
       if (!cheatsheet.value) await loadCheatsheet();
       tool.value = "regex";
@@ -682,6 +865,12 @@ onUnmounted(() => {
             <circle cx="6.8" cy="7.8" r="1.2" />
           </svg>
           Price
+        </button>
+        <button role="tab" :aria-selected="tool === 'craft'" @click="selectTool('craft')">
+          <svg class="ic" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M3.5 16.5l7.2-7.2M9 5.5l3-3 5 5-3 3z" />
+          </svg>
+          Craft
         </button>
         <button role="tab" :aria-selected="tool === 'sheet'" @click="selectTool('sheet')">
           <svg class="ic" viewBox="0 0 20 20" aria-hidden="true">
@@ -724,6 +913,7 @@ onUnmounted(() => {
                 <p class="msg">Nothing checked yet. Hover an item in the game and press Ctrl+Alt+D.</p>
                 <div class="keys">
                   <div><kbd>Ctrl+Alt+D</kbd><span>price-check the hovered item</span></div>
+                  <div><kbd>Ctrl+Alt+E</kbd><span>judge the hovered item for crafting</span></div>
                   <div><kbd>Ctrl+Alt+F</kbd><span>open the price sheet</span></div>
                   <div><kbd>Ctrl+Alt+X</kbd><span>hide the overlay</span></div>
                 </div>
@@ -862,6 +1052,208 @@ onUnmounted(() => {
                 </template>
               </div>
             </template>
+          </template>
+
+          <!-- ===== Craft ===== -->
+          <template v-else-if="tool === 'craft'">
+            <div class="plate" :data-tint="craftTint">
+              <div class="name">{{ craft?.item ? craftParts[0] : "Craft" }}</div>
+              <div v-if="craft?.item && craftParts[1]" class="name base">{{ craftParts[1] }}</div>
+              <template v-if="craft?.verdict">
+                <div class="level" :class="'lv-' + craft.verdict.level">{{ LEVEL_WORD[craft.verdict.level] }}</div>
+                <div class="vsub">
+                  {{ craft.slotName }} list · {{ craft.profile }}<template v-if="craftDps"> · {{ craftDps }}</template>
+                </div>
+                <div v-if="craft.verdict.level === 'skip'" class="vsub ink">
+                  <span v-if="!craftPrice" class="msg pulse">Pricing it…</span>
+                  <template v-else-if="craftPrice.verdict">
+                    Sells for <Price :text="rangeText(craftPrice.verdict)" /> in {{ craftPrice.league }}
+                  </template>
+                  <template v-else>{{ craftPrice.message || "No listings to price it by." }}</template>
+                </div>
+              </template>
+              <div
+                v-else-if="craft && craft.status !== 'empty'"
+                class="vmsg"
+                :class="{ warn: ['needsAdvancedCopy', 'unknownItem', 'noModData'].includes(craft.status) }"
+              >
+                {{ craft.message }}
+              </div>
+              <div class="rule"></div>
+            </div>
+            <div class="body">
+              <p v-if="!craft" class="msg pulse">Loading…</p>
+              <p v-else-if="craft.status === 'empty'" class="msg">{{ craft.message }}</p>
+              <p v-if="craft?.notice" class="note warn">{{ craft.notice }}</p>
+              <p v-if="craft?.listError" class="msg err">{{ craft.listError }}</p>
+
+              <template v-if="craft?.verdict">
+                <ul class="reasons">
+                  <li v-for="(r, i) in craft.verdict.reasons" :key="i">
+                    <span class="sev" :class="'lv-' + r.level">{{ LEVEL_WORD[r.level] }}</span>
+                    <span>{{ r.text }}</span>
+                  </li>
+                </ul>
+                <p v-for="(n, i) in craft.verdict.notes" :key="'n' + i" class="note">{{ n }}</p>
+
+                <p class="h">{{ craft.slotName }} wish list</p>
+                <p v-if="!craftRows.length" class="note">
+                  Empty. Set your worn piece below to seed it, or add mods by name.
+                </p>
+                <div v-else class="wish" :class="{ dim: craftBusy }">
+                  <div v-for="row in craftRows" :key="row.family" class="wrow">
+                    <div class="wtop">
+                      <span class="t" :title="row.label">{{ row.label }}</span>
+                      <button
+                        class="need"
+                        :aria-pressed="row.need === 'must'"
+                        :disabled="craftLocked"
+                        :title="
+                          row.need === 'must'
+                            ? 'Must-have: decides the verdict. Click to make it nice-to-have.'
+                            : 'Nice-to-have: counts against the worn piece only. Click to make it a must-have.'
+                        "
+                        @click="toggleNeed(row)"
+                      >
+                        {{ row.need === "must" ? "Must" : "Nice" }}
+                      </button>
+                      <span class="select">
+                        <select
+                          :value="row.minTier ?? ''"
+                          :aria-label="`Minimum tier for ${row.label}`"
+                          :disabled="craftLocked"
+                          @change="setMinTier(row, ($event.target as HTMLSelectElement).value)"
+                        >
+                          <option value="">any tier</option>
+                          <option v-for="t in tierOptions(row)" :key="t" :value="t">T{{ t }} or better</option>
+                        </select>
+                      </span>
+                      <button class="x" :aria-label="`Remove ${row.label}`" :disabled="craftLocked" @click="removeRow(row)">
+                        <svg class="ic small" viewBox="0 0 12 12" aria-hidden="true">
+                          <path d="M2 2l8 8M10 2l-8 8" />
+                        </svg>
+                      </button>
+                    </div>
+                    <div class="wsub">{{ tierLine(row) }}</div>
+                  </div>
+                </div>
+                <input
+                  v-model="craftQuery"
+                  class="find"
+                  type="text"
+                  placeholder="Add a mod by its words, e.g. chaos res"
+                  aria-label="Add a mod to the wish list"
+                  :disabled="craftLocked"
+                  @input="searchFamilies"
+                />
+                <ul v-if="newHits.length" class="list hits">
+                  <li v-for="h in newHits" :key="h.family">
+                    <button class="pick" :disabled="craftLocked" @click="addFamily(h)">{{ h.label }}</button>
+                    <span class="age">{{ h.side }} · {{ h.tiers }} tiers</span>
+                  </li>
+                </ul>
+
+                <p class="h">Worn</p>
+                <ul v-if="craft.worn.length" class="list">
+                  <li v-for="(w, i) in craft.worn" :key="i">
+                    <span class="n">{{ craft.wornMax > 1 ? `Ring ${i + 1}: ` : "" }}{{ w.name }}</span>
+                    <span v-if="w.dps" class="age">DPS {{ Math.round(w.dps) }}</span>
+                  </li>
+                </ul>
+                <p v-else class="note">
+                  None stored. Copy the piece you wear with Ctrl+Alt+E and set it as worn: its mods seed the list.
+                </p>
+                <p v-if="craft.isWorn" class="note">This is your worn piece.</p>
+                <div v-else class="btns">
+                  <template v-if="craft.wornMax > 1 && craft.worn.length >= craft.wornMax">
+                    <button
+                      v-for="(_, i) in craft.worn"
+                      :key="i"
+                      class="btn quiet"
+                      :disabled="craftLocked"
+                      @click="craftCall('craft_set_worn', { replace: i })"
+                    >
+                      Replace ring {{ i + 1 }}
+                    </button>
+                  </template>
+                  <button
+                    v-else
+                    class="btn quiet"
+                    :disabled="craftLocked"
+                    @click="craftCall('craft_set_worn', { replace: null })"
+                  >
+                    Set as worn
+                  </button>
+                </div>
+
+                <template v-if="craft.moves">
+                  <p class="h">Moves</p>
+                  <template v-for="g in craft.moves.groups" :key="g.group">
+                    <p class="sub">{{ GROUP_TITLE[g.group] }}</p>
+                    <ul class="moves">
+                      <li v-for="m in g.moves" :key="m.item" :title="m.source">
+                        <b>{{ m.item }}</b> {{ m.verb }}
+                        <template v-for="(h, i) in m.hits" :key="i"
+                          ><template v-if="i">, </template><span class="hit" :class="{ must: h.must }">{{ h.label }}</span></template
+                        ><span v-if="m.atRisk.length" class="risk"> · may remove {{ m.atRisk.join(", ") }}</span>
+                      </li>
+                    </ul>
+                  </template>
+                  <p v-if="!craft.moves.groups.length" class="note">
+                    No crafting item can add a missing wish-list mod now.
+                  </p>
+                  <details v-if="craft.moves.noHelp.length">
+                    <summary>Usable, but no help ({{ craft.moves.noHelp.length }})</summary>
+                    <p class="note">{{ craft.moves.noHelp.join(", ") }}</p>
+                  </details>
+                  <details v-if="craft.moves.blocked.length">
+                    <summary>Can't be used now ({{ craft.moves.blocked.length }})</summary>
+                    <ul class="list small">
+                      <li v-for="b in craft.moves.blocked" :key="b.item">
+                        <span class="n">{{ b.item }}</span><span class="age">{{ b.why }}</span>
+                      </li>
+                    </ul>
+                  </details>
+                </template>
+              </template>
+
+              <template v-if="craft">
+                <div class="sep"></div>
+                <div class="craft-foot">
+                  <span>Profile</span>
+                  <span class="select">
+                    <select
+                      :value="craft.profile"
+                      aria-label="Wish-list profile"
+                      :disabled="craftLocked"
+                      @change="
+                        craftCall('craft_profile', {
+                          action: 'select',
+                          name: ($event.target as HTMLSelectElement).value,
+                        })
+                      "
+                    >
+                      <option v-for="pr in craft.profiles" :key="pr" :value="pr">{{ pr }}</option>
+                    </select>
+                  </span>
+                  <button class="btn quiet" :disabled="craftLocked" @click="startProfile('new')">New</button>
+                  <button class="btn quiet" :disabled="craftLocked" @click="startProfile('rename')">Rename</button>
+                </div>
+                <form v-if="profileEdit" class="craft-foot" @submit.prevent="submitProfile">
+                  <input v-model="profileName" class="find" type="text" aria-label="Profile name" placeholder="Profile name" />
+                  <button class="btn quiet" type="submit" :disabled="craftLocked">
+                    {{ profileEdit === "new" ? "Create" : "Rename" }}
+                  </button>
+                  <button class="btn quiet" type="button" @click="profileEdit = ''">Cancel</button>
+                </form>
+                <div class="craft-foot">
+                  <span>{{ craft.gameVersion ? `Mod data for game version ${craft.gameVersion}` : "No mod data yet" }}</span>
+                  <button class="btn quiet" :disabled="craftBusy" @click="craftCall('craft_refresh_data')">
+                    {{ craftBusy ? "Working…" : "Refresh now" }}
+                  </button>
+                </div>
+              </template>
+            </div>
           </template>
 
           <!-- ===== Sheet ===== -->
@@ -1766,6 +2158,159 @@ body,
   font-size: 13px;
   font-style: italic;
   color: var(--mod);
+}
+
+/* Craft (plan 0005 T7): the level is always written out; colour only repeats it. */
+.lv-craft {
+  color: var(--safe);
+}
+.lv-maybe {
+  color: var(--caution);
+}
+.lv-skip {
+  color: var(--dangerous);
+}
+.reasons {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.reasons li {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 10px;
+}
+.note.warn {
+  color: var(--caution);
+}
+.sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-dim);
+}
+.wish {
+  display: flex;
+  flex-direction: column;
+}
+.wrow {
+  padding: 4px 0 5px;
+  border-bottom: 1px solid rgba(200, 170, 109, 0.12);
+}
+.wtop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wtop .t {
+  white-space: normal; /* a hybrid's label is long, and cut it reads like its single */
+}
+.wtop select {
+  width: 112px;
+}
+.wtop .t,
+.hits .pick,
+.moves .hit {
+  color: var(--mod);
+}
+.wsub {
+  font-size: 12.5px;
+  color: var(--ink-dim);
+}
+.need {
+  flex: none;
+  width: 50px;
+  padding: 1px 0 2px;
+  border: 1px solid var(--edge-dim);
+  background: var(--bg);
+  color: var(--ink-dim);
+  font: 400 12px/1.4 var(--sc);
+  letter-spacing: 0.05em;
+}
+.need[aria-pressed="true"] {
+  border-color: var(--edge-hi);
+  background: var(--bronze);
+  color: var(--gold-hi);
+}
+.x {
+  flex: none;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--ink-dim);
+}
+.x:hover:not(:disabled),
+.hits .pick:hover:not(:disabled) {
+  color: var(--ink-hi);
+}
+.need:disabled,
+.x:disabled,
+.hits .pick:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.hits .pick {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.moves {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.moves li {
+  padding: 3px 0;
+  font-size: 14px;
+}
+.moves b {
+  color: var(--gold-hi);
+}
+.moves .must {
+  font-weight: 700;
+}
+.moves .risk {
+  color: var(--caution);
+}
+details summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--gold);
+}
+details > * + * {
+  margin-top: 4px;
+}
+.list.small li {
+  padding: 2px 0;
+  font-size: 13px;
+}
+.craft-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: 13px;
+  color: var(--ink-dim);
+}
+.craft-foot .find {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 8px 3px;
+  font-size: 13px;
 }
 
 /* Regex and idle */

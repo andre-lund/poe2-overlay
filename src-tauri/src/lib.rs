@@ -16,7 +16,7 @@ mod mod_table;
 mod overlay;
 mod trade;
 
-use tauri::{Emitter, Manager, State, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 
 /// Hide the overlay surface. The card's ✕ control (and Esc) invoke this; the price
 /// check shows it again on the next Ctrl+Alt+D.
@@ -80,6 +80,68 @@ fn copy_to_clipboard(clip: State<'_, clipboard::Clip>, text: String) -> Result<(
     clip.copy(&text)
 }
 
+/// The Craft tool on the last item checked (plan 0005 T7), for opening it from the rail.
+#[tauri::command]
+fn craft_current(app: AppHandle, craft: State<'_, craft::CraftState>) -> craft::CraftResult {
+    craft.current(mod_table::get(&app).as_deref())
+}
+
+/// Replace the wish-list entries of the last item's slot and judge it again.
+#[tauri::command]
+fn craft_set_list(
+    app: AppHandle,
+    craft: State<'_, craft::CraftState>,
+    entries: Vec<craft::EntryIn>,
+) -> craft::CraftResult {
+    craft.set_entries(mod_table::get(&app).as_deref(), entries)
+}
+
+/// Store the last item as its slot's worn piece (a ring: in place of `replace`) and seed
+/// the list from it.
+#[tauri::command]
+fn craft_set_worn(
+    app: AppHandle,
+    craft: State<'_, craft::CraftState>,
+    replace: Option<usize>,
+) -> craft::CraftResult {
+    craft.set_worn(mod_table::get(&app).as_deref(), replace)
+}
+
+/// Select, create or rename (the active) wish-list profile.
+#[tauri::command]
+fn craft_profile(
+    app: AppHandle,
+    craft: State<'_, craft::CraftState>,
+    action: craft::ProfileAction,
+    name: String,
+) -> craft::CraftResult {
+    craft.profile(mod_table::get(&app).as_deref(), action, &name)
+}
+
+/// Mod families that roll on the last item's slot, matching every word of `query`.
+#[tauri::command]
+fn craft_search(app: AppHandle, craft: State<'_, craft::CraftState>, query: String) -> Vec<craft::FamilyView> {
+    craft.search(mod_table::get(&app).as_deref(), &query)
+}
+
+/// "Refresh now": download the mod data again and judge the last item against it.
+#[tauri::command]
+async fn craft_refresh_data(
+    app: AppHandle,
+    pricing: State<'_, trade::Pricing>,
+    craft: State<'_, craft::CraftState>,
+) -> Result<craft::CraftResult, ()> {
+    let outcome = mod_table::refresh_now(&app, &pricing.client()).await;
+    let table = mod_table::get(&app);
+    let mut result = craft.current(table.as_deref());
+    result.notice = Some(match (outcome, &table) {
+        (Ok(()), Some(t)) => format!("Downloaded the mod data for game version {}.", t.game_version),
+        (Ok(()), None) => "Downloaded the mod data.".into(),
+        (Err(e), _) => format!("Download failed ({e}); the mod data in use stays."),
+    });
+    Ok(result)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -91,6 +153,11 @@ pub fn run() {
                 let app = app.clone();
                 // Off the event-loop thread — price_check sleeps.
                 std::thread::spawn(move || hotkey::price_check(&app));
+            } else if argv.iter().any(|a| a == "--craft-check") {
+                // The Craft tool (plan 0005 T7): KDE's Ctrl+Alt+E launches
+                // `poe2-overlay --craft-check`. Off the event-loop thread, as above.
+                let app = app.clone();
+                std::thread::spawn(move || hotkey::craft_check(&app));
             } else if argv.iter().any(|a| a == "--hide") {
                 // Compositor-level dismiss (ADR-0003): KDE forwards `--hide` here.
                 // KWin owns the shortcut, so it always reaches us even if the
@@ -125,7 +192,13 @@ pub fn run() {
             get_price_sheet,
             get_market,
             set_league,
-            copy_to_clipboard
+            copy_to_clipboard,
+            craft_current,
+            craft_set_list,
+            craft_set_worn,
+            craft_profile,
+            craft_search,
+            craft_refresh_data
         ])
         .setup(|app| {
             let window = app
@@ -148,6 +221,8 @@ pub fn run() {
             // same client (plan 0005 T2).
             mod_table::start(app.handle(), pricing.client());
             app.manage(pricing);
+            // The wish lists, in the app data folder (plan 0005 T4, T7).
+            app.manage(craft::CraftState::load(app.path().app_data_dir().ok()));
             // Persistent X11 clipboard owner for the regex cheat-sheet write (T8, ADR-0006).
             match clipboard::Clip::build() {
                 Ok(clip) => {

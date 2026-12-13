@@ -8,11 +8,12 @@
 #
 # It installs:
 #   - the built binary           -> ~/.local/bin/poe2-overlay
-#   - three action launchers     -> ~/.local/share/applications/poe2-overlay-{pricecheck,hide,runes}.desktop
+#   - four action launchers      -> ~/.local/share/applications/poe2-overlay-{pricecheck,hide,runes,craft}.desktop
 #   - an autostart entry         -> ~/.config/autostart/poe2-overlay.desktop  (warm instance)
-#   - three KWin global shortcuts -> kglobalshortcutsrc  (Ctrl+Alt+D / Ctrl+Alt+X / Ctrl+Alt+F)
+#   - four KWin global shortcuts -> kglobalshortcutsrc  (Ctrl+Alt+D / Ctrl+Alt+X / Ctrl+Alt+F / Ctrl+Alt+E)
 #
-# Keys are overridable: POE2_PRICECHECK_KEY / POE2_HIDE_KEY / POE2_RUNES_KEY (KDE syntax).
+# Keys are overridable: POE2_PRICECHECK_KEY / POE2_HIDE_KEY / POE2_RUNES_KEY / POE2_CRAFT_KEY
+# (KDE syntax). Never bind Ctrl+Alt+C: the craft check sends it to the game (advanced copy).
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -25,6 +26,7 @@ APPID="io.olund.poe2overlay"
 PRICE_KEY="${POE2_PRICECHECK_KEY:-Ctrl+Alt+D}"
 HIDE_KEY="${POE2_HIDE_KEY:-Ctrl+Alt+X}"
 RUNES_KEY="${POE2_RUNES_KEY:-Ctrl+Alt+F}"
+CRAFT_KEY="${POE2_CRAFT_KEY:-Ctrl+Alt+E}"
 # main.rs sets these in-process too; the launcher exports them as belt-and-suspenders
 # so the GTK/WebKit backend is correct however the process is started (see ADR-0001).
 WAYLAND_ENV="env GDK_BACKEND=wayland"
@@ -81,6 +83,16 @@ Icon=$APPID
 Terminal=false
 NoDisplay=true
 EOF
+cat > "$APP_DIR/poe2-overlay-craft.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=PoE2 Overlay Craft Check
+Comment=Judge the hovered item for crafting (forwards --craft-check to the running overlay)
+Exec="$BIN" --craft-check
+Icon=$APPID
+Terminal=false
+NoDisplay=true
+EOF
 cat > "$AUTOSTART_DIR/poe2-overlay.desktop" <<EOF
 [Desktop Entry]
 Type=Application
@@ -97,7 +109,8 @@ echo "✓ Wrote launchers + autostart in $APP_DIR / $AUTOSTART_DIR"
 kwriteconfig6 --file kglobalshortcutsrc --group services --group poe2-overlay-pricecheck.desktop --key _launch "$PRICE_KEY"
 kwriteconfig6 --file kglobalshortcutsrc --group services --group poe2-overlay-hide.desktop --key _launch "$HIDE_KEY"
 kwriteconfig6 --file kglobalshortcutsrc --group services --group poe2-overlay-runes.desktop --key _launch "$RUNES_KEY"
-echo "✓ Registered shortcuts: price-check=$PRICE_KEY  hide=$HIDE_KEY  runes=$RUNES_KEY"
+kwriteconfig6 --file kglobalshortcutsrc --group services --group poe2-overlay-craft.desktop --key _launch "$CRAFT_KEY"
+echo "✓ Registered shortcuts: price-check=$PRICE_KEY  hide=$HIDE_KEY  runes=$RUNES_KEY  craft=$CRAFT_KEY"
 
 # The T8 regex cheat-sheet is disabled (its old Ctrl+Alt+F key now opens the rune sheet) —
 # clean up a prior install's launcher + shortcut (idempotent; no-op if never installed).
@@ -142,4 +155,5 @@ echo "     new shortcuts AND the overlay autostarts warm. The shortcuts will NOT
 echo "     until kglobalacceld reloads — a fresh login is the reliable way."
 echo "  2. Start it now without relogging (optional):  $WAYLAND_ENV $BIN &"
 echo
-echo "Then in-game: hover an item + $PRICE_KEY to price-check; $RUNES_KEY for rune prices; $HIDE_KEY to hide."
+echo "Then in-game: hover an item + $PRICE_KEY to price-check, $CRAFT_KEY to judge it for crafting;"
+echo "$RUNES_KEY for rune prices; $HIDE_KEY to hide."

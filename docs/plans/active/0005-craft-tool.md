@@ -97,6 +97,9 @@ the pre-1.0 screenshots? Needs one operator screenshot per tab at 1440 height. |
   reasons, the grouped moves, wish-list editing (seed, mark, minimum tier, search, profile
   picker), the data's game version and "refresh now"; on Skip the existing price verdict.
   Verify: `npm run build`, event-shape tests; operator-confirmed in-game.
+  **Built 2026-12-13, not ticked:** the `Ctrl+Alt+E` craft check, the Craft tool, wish-list
+  editing and profiles, 8 craft-result tests including the event shape; `npm run build`
+  passes. Ticked once the operator confirms it in-game (Decision log).
 - [ ] **T8** — Capture and the "read tab" key: a capture interface with the KWin
   `ScreenShot2.CaptureActiveWindow` implementation (check its `Version` at startup), and a
   dedicated KDE shortcut per ADR-0002. The frame stays in memory. Verify: a capture of the
@@ -120,6 +123,40 @@ the pre-1.0 screenshots? Needs one operator screenshot per tab at 1440 height. |
 
 ## Decision log
 
+- 2026-12-13 — **T7: a craft key of its own, a Skip priced once, rings and profiles picked by
+  hand** (operator decisions on the key, Skip pricing, worn rings and profiles).
+  - **Key** (operator): `Ctrl+Alt+E`, a fourth KDE shortcut (`POE2_CRAFT_KEY`) whose launcher
+    forwards `--craft-check`. The check sends the game's advanced copy, `Ctrl+Alt+C`, through
+    the price check's copy step (same clipboard poll, same in-flight guard), so T3's mod tiers
+    are there. It costs no trade search. `install.sh` must be run again to register it.
+  - **Skip** (operator): runs the usual price search once and shows its range under the Skip;
+    the full result goes to the Price tool without switching to it. Craft and Maybe never
+    search.
+  - **Rings** (operator): "Set as worn" adds a ring while fewer than two are stored; with two,
+    it offers Replace ring 1 / Replace ring 2. Other slots keep one worn piece. Storing the
+    same copy again is refused.
+  - **Profiles** (operator): pick, create (starts empty) and rename; no delete. Names are
+    trimmed and unique.
+  - **Event contract (ADR-0004):** `craft-check-result` carries a `CraftResult` (status and
+    message, item, slot, verdict with reasons, notes and rows, moves by group, DPS, worn
+    pieces, profiles, list error, game version); `craft-check-price` carries the Skip's
+    `PriceResult`. Commands `craft_current`, `craft_set_list`, `craft_set_worn`,
+    `craft_profile`, `craft_search` and `craft_refresh_data` each answer with a fresh
+    `CraftResult`, the last edit's outcome in its `notice`. T6's `CraftVerdict` is folded
+    into it.
+  - **Texts are built in Rust**, next to the reasons they name, so the tests check what the
+    operator reads. Labels come from the search's wording (`wish::family_label`).
+  - **Saving:** the wish-list file lives in the app data folder. An edit is written first and
+    kept only once the write succeeds. A file that can't be read is never written over: the
+    tool shows the error and editing stays off until it is fixed or moved.
+  - **Rarity:** normal and unique items are judged too, which widens the 2026-12-10 "rare
+    and magic" entry: the engine reads any rarity, and a unique item stops every move, so it
+    shows T6's Skip with that reason rather than an error.
+  - **Tests:** 8 craft-result tests on the fixtures: the bow verdict and its rows, the event
+    shape, each status's message, seeding by "Set as worn", both rings kept and a third
+    replacing the one picked, profiles, an unreadable file never written over, and search.
+    The UI was checked at 528×640 in a browser with the Tauri bridge mocked and these
+    results as data: every state, and each edit's command payload.
 - 2026-12-13 — **T6: the verdict is the engine's `verdict` module, and the must-haves decide
   the level** (operator decisions on the Craft line, the worn piece, lists with no must-haves
   and unknown mods).

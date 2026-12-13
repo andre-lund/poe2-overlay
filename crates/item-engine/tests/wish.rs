@@ -228,6 +228,17 @@ fn search_finds_families_of_the_slot_by_label_words() {
 }
 
 #[test]
+fn a_family_label_matches_the_search_label() {
+    let t = table();
+    assert_eq!(wish::family_label(&t, "ChaosResistance"), "+#% to Chaos Resistance");
+    assert_eq!(
+        wish::family_label(&t, "LocalIncreasedPhysicalDamagePercentAndAccuracyRating"),
+        "#% increased Physical Damage / +# to Accuracy Rating"
+    );
+    assert_eq!(wish::family_label(&t, "NoSuchFamily"), "NoSuchFamily");
+}
+
+#[test]
 fn search_counts_the_most_tiers_on_any_base_of_the_slot() {
     let mut t = table();
     let bows = &mut t.classes.get_mut("Bows").unwrap().pools[0];
