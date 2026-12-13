@@ -104,6 +104,10 @@ the pre-1.0 screenshots? Needs one operator screenshot per tab at 1440 height. |
   `ScreenShot2.CaptureActiveWindow` implementation (check its `Version` at startup), and a
   dedicated KDE shortcut per ADR-0002. The frame stays in memory. Verify: a capture of the
   game window returns a frame of the expected size; nothing is written to disk.
+  **Built 2026-12-13, not ticked:** `Ctrl+Alt+R` captures the active window through KWin and
+  reports its size in the Craft tool; 5 unit tests and a live test (a 2580×1430 frame in
+  memory, nothing new in `~/Pictures`). Ticked once a capture of the game window is confirmed
+  in-game (Decision log).
 - [ ] **T9** — Tab reader for Currency and Essence: slot maps from the operator's 1.0
   screenshots, tab recognition by slot pattern, the filled-or-empty test, digit templates for
   counts (including "K" forms as uncertain), filled general slots counted as skipped, and the
@@ -123,6 +127,26 @@ the pre-1.0 screenshots? Needs one operator screenshot per tab at 1440 height. |
 
 ## Decision log
 
+- 2026-12-13 — **T8: `Ctrl+Alt+R` takes one KWin capture and reports it until T9 reads it**
+  (operator decisions on the key and on what a press does before the tab reader exists).
+  - **Key** (operator): `Ctrl+Alt+R` ("read"), a fifth KDE shortcut (`POE2_READTAB_KEY`) whose
+    launcher forwards `--read-tab`. `install.sh` must be run again to register it.
+  - **A press** (operator): one capture of the active window, then the Craft tool opens with
+    what was captured ("2560×1440 in 21 ms"), or says the frame came out black, the risk for a
+    Proton game under XWayland. The frame is dropped until T9 reads it. A failed or black capture
+    is never retried: GGG allows one screen read per manual key press (ADR-0009).
+  - **Capture interface:** `capture.rs` keeps the per-OS `platform` module of `hotkey.rs`:
+    `Capturer::probe()` at startup, `active_window()` per press, a stub off Linux until plan
+    0002. The KWin implementation calls `org.kde.KWin.ScreenShot2.CaptureActiveWindow` with
+    `native-resolution` over zbus 5 (already in the tree through the single-instance plugin)
+    and needs interface version 2 or later; this machine has 5 on KWin 6.8.4. KWin sends the
+    reply first, then writes the raw `QImage` rows to the pipe from a worker thread; the frame
+    is read into memory as packed RGB from the 32-bit formats KWin gives (4-6, 16-18). Calls and
+    the read time out after 3 s so a stalled KWin can't hold the hotkeys.
+  - **The card is hidden before the capture,** so the overlay can never be the active window
+    taken.
+  - **Event contract (ADR-0004):** `read-tab-result` carries `status` (ok, blank, unavailable,
+    failed), `message`, `width`, `height` and `millis`. T9 and T10 add what was read.
 - 2026-12-13 — **T7: a craft key of its own, a Skip priced once, rings and profiles picked by
   hand** (operator decisions on the key, Skip pricing, worn rings and profiles).
   - **Key** (operator): `Ctrl+Alt+E`, a fourth KDE shortcut (`POE2_CRAFT_KEY`) whose launcher

@@ -44,3 +44,6 @@ gtk-layer-shell = { version = "0.8", features = ["v0_6"] }
 # via uinput and read the X11 clipboard. No /dev/input reads — only /dev/uinput.
 evdev = "0.12"                   # uinput virtual device (Ctrl+C synth); /dev/uinput ACL, no `input` group
 x11-clipboard = "0.9"            # read the X11 CLIPBOARD selection (XWayland/Proton writes there)
+# Plan 0005 T8 (ADR-0009): the read-tab key's one capture, KWin ScreenShot2 over D-Bus. Already
+# in the tree through tauri-plugin-single-instance; its blocking API is in the default features.
+zbus = "5"

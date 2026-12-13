@@ -2664,6 +2664,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "urlencoding",
  "x11-clipboard",
+ "zbus",
 ]
 
 [[package]]

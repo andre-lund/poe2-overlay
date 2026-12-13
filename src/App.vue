@@ -11,6 +11,7 @@
 // Craft contract (plan 0005 T7):
 //   craft-check-result  → CraftResult; the Craft tool: verdict, wish list, moves
 //   craft-check-price   → PriceResult for a Skip; shown under it, and in the Price tool
+//   read-tab-result     → ReadTabResult: what the read-tab key captured (plan 0005 T8)
 // Requery stays an explicit "Search again" (auto-requery per keystroke would risk the
 // GGG IP limit); a league change requeries directly, being one deliberate action.
 import { computed, h, onMounted, onUnmounted, ref, type FunctionalComponent } from "vue";
@@ -167,6 +168,14 @@ interface CraftResult {
   listError: string | null; // the wish-list file can't be read: editing is off
   gameVersion: string | null;
 }
+// The read-tab key's one capture (plan 0005 T8): src-tauri/src/capture.rs ReadTabResult.
+interface ReadTabResult {
+  status: "ok" | "blank" | "unavailable" | "failed";
+  message: string;
+  width: number;
+  height: number;
+  millis: number;
+}
 interface FamilyHit {
   family: string;
   label: string;
@@ -262,6 +271,7 @@ const craftHits = ref<FamilyHit[]>([]);
 let searchGen = 0; // a newer keystroke's search wins
 const profileEdit = ref<"" | "new" | "rename">("");
 const profileName = ref("");
+const readTab = ref<ReadTabResult | null>(null);
 // Monotonic tokens: a fresh price check bumps `reqGen` so a slow in-flight requery for
 // the previous item can't overwrite the new one; `sheetGen` does the same for sheet
 // loads (a hotkey reopen vs a category switch still in flight).
@@ -812,6 +822,7 @@ onMounted(async () => {
     await listen<CraftResult>("craft-check-result", (e) => {
       craft.value = e.payload;
       craftPrice.value = null;
+      readTab.value = null;
       craftQuery.value = "";
       craftHits.value = [];
       profileEdit.value = "";
@@ -827,6 +838,14 @@ onMounted(async () => {
       filtersOpen.value = false;
       prevVerdict.value = "";
       applyResult(e.payload);
+    }),
+  );
+  unlisten.push(
+    await listen<ReadTabResult>("read-tab-result", (e) => {
+      readTab.value = e.payload;
+      tool.value = "craft";
+      if (!craft.value) craftCall("craft_current");
+      refreshMarket();
     }),
   );
   unlisten.push(
@@ -914,6 +933,7 @@ onUnmounted(() => {
                 <div class="keys">
                   <div><kbd>Ctrl+Alt+D</kbd><span>price-check the hovered item</span></div>
                   <div><kbd>Ctrl+Alt+E</kbd><span>judge the hovered item for crafting</span></div>
+                  <div><kbd>Ctrl+Alt+R</kbd><span>capture the open stash tab</span></div>
                   <div><kbd>Ctrl+Alt+F</kbd><span>open the price sheet</span></div>
                   <div><kbd>Ctrl+Alt+X</kbd><span>hide the overlay</span></div>
                 </div>
@@ -1084,6 +1104,7 @@ onUnmounted(() => {
             <div class="body">
               <p v-if="!craft" class="msg pulse">Loading…</p>
               <p v-else-if="craft.status === 'empty'" class="msg">{{ craft.message }}</p>
+              <p v-if="readTab" class="note" :class="{ warn: readTab.status !== 'ok' }">{{ readTab.message }}</p>
               <p v-if="craft?.notice" class="note warn">{{ craft.notice }}</p>
               <p v-if="craft?.listError" class="msg err">{{ craft.listError }}</p>
 

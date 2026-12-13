@@ -9,7 +9,8 @@
 //! Layout (plan 0002 T1): [`price_check`] — hide card, synthesize the copy, poll
 //! the clipboard for a fresh item, parse, danger-check or price, emit — is shared
 //! across platforms. [`craft_check`] (plan 0005 T7, `Ctrl+Alt+E` → `--craft-check`)
-//! shares the copy step but sends the game's advanced copy, Ctrl+Alt+C. The three
+//! shares the copy step but sends the game's advanced copy, Ctrl+Alt+C. [`read_tab`] (plan
+//! 0005 T8, `Ctrl+Alt+R` → `--read-tab`) takes no copy: one screen capture (`capture`). The three
 //! primitives it needs (the [`Synth`] device, `synth_copy`, `read_clipboard`) live in the
 //! per-OS `platform` module: Linux = uinput/ydotool + `wl-paste` (permissions:
 //! `/dev/uinput` session ACL, no `input` group); Windows = stubs until plan 0002 T3
@@ -21,6 +22,7 @@ use std::time::Duration;
 
 use tauri::{AppHandle, Emitter, Manager};
 
+use crate::capture::Screen;
 use crate::craft::CraftState;
 use crate::danger;
 use crate::mod_table;
@@ -153,6 +155,34 @@ pub fn craft_check(app: &AppHandle) {
         priced.listings.len()
     );
     let _ = app.emit("craft-check-price", priced);
+}
+
+/// Capture the open stash tab (plan 0005 T8, ADR-0009): one capture of the game window per
+/// press of KDE's Ctrl+Alt+R (`--read-tab`), reported on `read-tab-result`. Never retried: GGG
+/// allows one screen read per manual key press. Shares the checks' in-flight guard.
+pub fn read_tab(app: &AppHandle) {
+    if IN_FLIGHT.swap(true, Ordering::SeqCst) {
+        eprintln!("[hotkey] a check is already in flight; ignoring re-trigger");
+        return;
+    }
+    let _in_flight = InFlight;
+    let Some(screen) = app.try_state::<Screen>() else {
+        return;
+    };
+    // KWin captures the active window: hide the card first so it can never be the one taken.
+    if let Some(w) = app.get_webview_window("main") {
+        if w.is_visible().unwrap_or(false) {
+            let _ = w.hide();
+            thread::sleep(Duration::from_millis(100));
+        }
+    }
+    let result = screen.read_tab();
+    eprintln!(
+        "[hotkey] read tab: {:?} {}x{} in {} ms",
+        result.status, result.width, result.height, result.millis
+    );
+    let _ = app.emit("read-tab-result", &result);
+    show_overlay(app);
 }
 
 /// What the copy step found.

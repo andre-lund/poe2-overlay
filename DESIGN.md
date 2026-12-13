@@ -23,7 +23,8 @@ level (Craft, Maybe, Skip) at the verdict's size, the slot and profile, and on S
 price line; the body lists the reasons with a level tag each, then the slot's wish list
 (two lines a mod: label, Must/Nice toggle, minimum tier and remove; then the tier on the
 item, the best it reaches and the worn tier), the add-a-mod search, the worn pieces, the
-moves by group, and the profile and mod data controls last.
+moves by group, and the profile and mod data controls last. The read-tab key (`Ctrl+Alt+R`)
+also opens Craft, its capture's outcome as a note at the top of the body.
 
 ## Theme
 

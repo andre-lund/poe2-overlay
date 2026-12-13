@@ -7,6 +7,7 @@
 //! prices it against the GGG trade2 API + poe.ninja (`trade`). The pieces are
 //! stubbed here and wired per the active plan (T2-T4).
 
+mod capture;
 mod cheatsheet;
 mod clipboard;
 mod craft;
@@ -158,6 +159,11 @@ pub fn run() {
                 // `poe2-overlay --craft-check`. Off the event-loop thread, as above.
                 let app = app.clone();
                 std::thread::spawn(move || hotkey::craft_check(&app));
+            } else if argv.iter().any(|a| a == "--read-tab") {
+                // The read-tab key (plan 0005 T8, ADR-0009): KDE's Ctrl+Alt+R launches
+                // `poe2-overlay --read-tab`; one capture per press. Off the event-loop thread.
+                let app = app.clone();
+                std::thread::spawn(move || hotkey::read_tab(&app));
             } else if argv.iter().any(|a| a == "--hide") {
                 // Compositor-level dismiss (ADR-0003): KDE forwards `--hide` here.
                 // KWin owns the shortcut, so it always reaches us even if the
@@ -223,6 +229,13 @@ pub fn run() {
             app.manage(pricing);
             // The wish lists, in the app data folder (plan 0005 T4, T7).
             app.manage(craft::CraftState::load(app.path().app_data_dir().ok()));
+            // KWin's screenshot interface, checked once (plan 0005 T8); a failure is what the
+            // read-tab key reports.
+            let screen = capture::Capturer::probe();
+            if let Err(e) = &screen {
+                eprintln!("[capture] unavailable: {e}");
+            }
+            app.manage(capture::Screen(screen));
             // Persistent X11 clipboard owner for the regex cheat-sheet write (T8, ADR-0006).
             match clipboard::Clip::build() {
                 Ok(clip) => {
