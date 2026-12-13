@@ -1,8 +1,40 @@
 //! The Craft tool's input (plan 0005 T3): a parsed copy mapped to the item engine's own
-//! item type, which the engine reads against the mod table.
+//! item type, which the engine reads against the mod table. The verdict (T6) adds the
+//! weapon DPS the overlay's parser reads.
 
-use crate::trade::ParsedItem;
-use item_engine::{Item, Rarity};
+use crate::trade::{parse_item, ParsedItem};
+use item_engine::verdict::{verdict, Verdict};
+use item_engine::wish::SlotList;
+use item_engine::{Item, ModTable, Rarity, StateError};
+
+/// The verdict on a copied item with, for a weapon, its DPS beside each worn piece's
+/// (plan 0005 T6). DPS is shown, never judged: weapons are judged by mods.
+#[allow(dead_code)] // first read by the Craft tool (T7)
+#[derive(Debug)]
+pub struct CraftVerdict {
+    pub verdict: Verdict,
+    /// Total DPS as the copy shows it (quality included, not scaled to 20 as the trade
+    /// filter is); `None` for anything but a weapon.
+    pub dps: Option<f64>,
+    /// Each worn piece's, in the list's order.
+    pub worn_dps: Vec<Option<f64>>,
+}
+
+/// `None` for a copy the engine does not take (currency, gems and the like).
+#[allow(dead_code)] // first called by the Craft tool (T7)
+pub fn craft_verdict(
+    table: &ModTable,
+    p: &ParsedItem,
+    list: &SlotList,
+) -> Option<Result<CraftVerdict, StateError>> {
+    let item = engine_item(p)?;
+    let read = |copy: &str| parse_item(copy).as_ref().and_then(engine_item);
+    Some(verdict(table, &item, list, read).map(|verdict| CraftVerdict {
+        verdict,
+        dps: p.props.dps(),
+        worn_dps: list.worn.iter().map(|copy| parse_item(copy).and_then(|w| w.props.dps())).collect(),
+    }))
+}
 
 /// The engine's view of a parsed copy; `None` for anything but a normal, magic, rare or
 /// unique item with an item level (currency, gems and the like).
@@ -39,6 +71,7 @@ mod tests {
     use item_engine::convert::{build, Sources};
     use item_engine::state::{Block, Slots};
     use item_engine::moves::{moves, Group, Moves, Why};
+    use item_engine::verdict::{Level, Note, Reason};
     use item_engine::wish::{Entry, Need, Slot, SlotList};
     use item_engine::{item_state, ItemState, ModTable, StateError};
 
@@ -178,6 +211,29 @@ mod tests {
         let locks: Vec<&str> = fracture.hits.iter().map(|h| h.family.as_str()).collect();
         assert_eq!(locks, ["LocalIncreasedAttackSpeed"]);
         assert_eq!(why(&m, "Lesser Essence of Electricity"), Some(Why::Rarity));
+    }
+
+    #[test]
+    fn bow_with_its_must_have_crafted_is_craft_with_the_worn_bow_dps_beside_it() {
+        let bow = parse_item(include_str!("trade/fixtures/bow_torment_thirst.txt")).unwrap();
+        let list = SlotList {
+            entries: vec![
+                entry("LocalIncreasedAttackSpeed", Need::Must, None),
+                entry("LocalIncreasedPhysicalDamagePercentAndAccuracyRating", Need::Nice, None),
+            ],
+            // A plain copy: its mods can't be read, its DPS can.
+            worn: vec![include_str!("trade/fixtures/bow_victory_bane.txt").into()],
+        };
+        let c = craft_verdict(&table(), &bow, &list).unwrap().unwrap();
+        assert_eq!(c.verdict.level, Level::Craft);
+        assert_eq!(c.verdict.reasons, [Reason::Fits { on_item: 1, to_add: 0 }]);
+        assert_eq!(c.verdict.notes, [Note::WornUnread(0)]);
+        // The crafted "of Ease" T4; item level 45 reaches attack speed T1 (required level 37).
+        let speed = &c.verdict.rows[0];
+        assert_eq!((speed.on_item, speed.reach, speed.worn.as_slice()), (Some(4), Some(1), &[None][..]));
+        let tenth = |v: Option<f64>| v.map(|d| (d * 10.0).round() / 10.0);
+        assert_eq!(tenth(c.dps), Some(235.8));
+        assert_eq!(c.worn_dps.into_iter().map(tenth).collect::<Vec<_>>(), [Some(115.2)]);
     }
 
     #[test]

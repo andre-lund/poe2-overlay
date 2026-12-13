@@ -1,7 +1,7 @@
 ---
 status: active
 created: 2026-12-10
-updated: 2026-12-12
+updated: 2026-12-13
 adrs: [8, 9]
 ---
 
@@ -87,9 +87,12 @@ the pre-1.0 screenshots? Needs one operator screenshot per tab at 1440 height. |
   **Built 2026-12-12, not ticked:** the orbs and essences, 14 rule tests and two fixture
   move-list tests; it is ticked once the reforge items are added from the in-game copies
   (clarification above, Decision log).
-- [ ] **T6** — Verdict: Craft / Maybe / Skip with reasons against the slot's wish list, the
+- [x] **T6** — Verdict: Craft / Maybe / Skip with reasons against the slot's wish list, the
   comparison against the worn piece, and for weapons the DPS beside it. Verify: unit tests
   covering each level and each Skip reason.
+  **Done:** 11 engine tests (each level, each Skip reason, the notes, the comparison rows) and
+  an overlay fixture test: the Torment bow judged Craft, with the worn Victory Bane's DPS
+  beside its own. Nothing calls it until T7.
 - [ ] **T7** — Craft tool on the Rail: a craft result on the event contract; the verdict with
   reasons, the grouped moves, wish-list editing (seed, mark, minimum tier, search, profile
   picker), the data's game version and "refresh now"; on Skip the existing price verdict.
@@ -117,6 +120,43 @@ the pre-1.0 screenshots? Needs one operator screenshot per tab at 1440 height. |
 
 ## Decision log
 
+- 2026-12-13 — **T6: the verdict is the engine's `verdict` module, and the must-haves decide
+  the level** (operator decisions on the Craft line, the worn piece, lists with no must-haves
+  and unknown mods).
+  - **API:** `verdict::verdict(table, item, slot's list, read)` gives the level and the
+    reasons, worst first. It also gives notes that don't change the level, and one row per
+    wish-list entry: the tier on the item, the best tier the item level reaches, and the tier
+    on each worn piece. `read` turns a stored worn copy into an item with the caller's parser.
+    The overlay's `craft::craft_verdict` passes its own.
+  - **Skip:**
+    - a state that stops every move (corrupted, mirrored, sanctified, unique; T5);
+    - a must-have the base never rolls;
+    - a must-have whose minimum tier needs a higher item level (the lowest tier when it has no
+      minimum), unless it is already on the item;
+    - a must-have fractured under its minimum;
+    - a side whose rare limit, less fractured mods that are not must-haves, is below its
+      must-haves;
+    - the worn piece is at least as good (below).
+  - **Worn piece** (operator): Skip when every worn piece read has each wish-list mod,
+    nice-to-haves included, at a tier as good as the best this item can reach: a fractured
+    mod's own tier, else the item level's best on the base. Room is not counted, so an item
+    that could beat the worn piece is never skipped. Rings: both worn rings must be that good.
+    That is T4's "against the weaker one" when neither ring is better in every mod.
+  - **Maybe:** a must-have needs a mod removed first (operator: Craft needs no removal). That
+    is a must-have on the item under its minimum, one sharing a mod group with a mod on the
+    item, or more must-haves missing on a side than it has open once rare. Also unidentified
+    items, where the base and item-level reasons still apply, and lists with no must-haves,
+    such as a seeded list (operator).
+  - **Craft:** every must-have is on the item at its minimum, or missing with open room.
+  - **Notes:** unknown mods (operator: a note only; each takes its slot as no wish-list mod),
+    names two families share at one tier (counted as either), and worn copies that cannot be
+    read (a plain copy, a pre-1.0 class).
+  - **DPS:** the overlay's `CraftVerdict` carries the item's total DPS and each worn piece's,
+    as the copies show them (quality included, not scaled to 20 as the trade filter is). Shown,
+    never judged (2026-12-10).
+  - **Tests:** 11 engine tests on the samples; four rule changes each fail at least one.
+    Overlay: the Torment bow against a main-hand list with the plain Victory Bane copy as the
+    worn piece is Craft, notes the worn copy as unread, and shows DPS 235.8 beside 115.2.
 - 2026-12-12 — **T5: rules and moves built for the orbs and essences; ticked once the reforge
   items are in** (operator decisions on scope, groups and sanctified items).
   - **API:** `moves::moves(table, item, slot's wish list)` gives the states that stop every

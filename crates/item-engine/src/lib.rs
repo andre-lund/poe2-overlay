@@ -10,6 +10,7 @@
 //! - [`state`]: the item read against the table.
 //! - [`wish`]: the player's wish lists per gear slot, saved per profile.
 //! - [`moves`]: the crafting rules and the moves they allow against a wish list.
+//! - [`verdict`]: Craft, Maybe or Skip against a wish list and the worn piece.
 
 pub mod convert;
 mod essence;
@@ -18,6 +19,7 @@ pub mod moves;
 pub mod state;
 pub mod store;
 pub mod table;
+pub mod verdict;
 pub mod wish;
 
 pub use item::{Affix, Item, Rarity, Source};
